@@ -78,13 +78,35 @@ function pinWidths(ports: BoardPorts): Map<string, number> {
 }
 
 
+/** One bit of a port as a pin names it: `LED[8]`, or a range `SW[7:0]`. */
+const BIT_REFERENCE = /^([^[\],]+)\[(\d+)(?::(\d+))?\]$/;
+
 /**
  * The package pins of one board port as a design port of `width` bits uses it: one pin
- * per bit, or undefined when the board names that port no pins or the widths differ.
+ * per bit, or undefined when the board names that port no pins or the widths differ. A
+ * pin that names bits instead of a whole port (`LED[8]`, `SW[7:0]`) answers with those
+ * bits' pins, in the order the pin wrote them.
  */
 export function pinsOf(pins: BoardPins, boardPort: string | undefined, width: number | undefined): readonly string[] | undefined {
   if (boardPort === undefined) return undefined;
+  const reference = BIT_REFERENCE.exec(boardPort);
+  if (reference !== null) return bitPins(pins, reference, width);
   const list = pins[boardPort];
   if (list === undefined || width === undefined || list.length !== width) return undefined;
   return list;
+}
+
+/** `NAME[high]` or `NAME[high:low]` as the pins behind it, bit `low` first. */
+function bitPins(pins: BoardPins, match: readonly string[], width: number | undefined): readonly string[] | undefined {
+  const list = pinsOfPort(pins, match[1] ?? '');
+  const high = Number(match[2]);
+  const low = Number(match[3] ?? match[2]);
+  if (list === undefined || high < low) return undefined;
+  const named = list.slice(low, high + 1);
+  return width === undefined || named.length === width ? named : undefined;
+}
+
+/** A board port's pin list, by the board's own spelling of its name. */
+function pinsOfPort(pins: BoardPins, name: string): readonly string[] | undefined {
+  return Object.entries(pins).find(([port]) => port.toLowerCase() === name.toLowerCase())?.[1];
 }

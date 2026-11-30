@@ -124,10 +124,16 @@ export function findTopEntity(
 
   if (scored.length === 0) {
     const names = candidates.map((c) => c.name).join(', ');
+    // A hierarchical design's Top Module names no board port of its own: the chapter 7
+    // ALU has `a`, `b`, `c`, `sel`, `result`, which I/O Planning pins by hand. Only the
+    // chosen top file's entity is elaborated, so the fix is to choose one — say so here,
+    // or the student is left checking port spellings that are already right.
     return {
       message:
         `None of the declared entities (${names}) has a port matching the board interface ` +
-        `(${[...boardPorts].join(', ')}). Check the spelling of your entity's port names.`,
+        `(${[...boardPorts].join(', ')}). A hierarchical design runs from the file you mark ` +
+        `as Top: click the dot beside that file in the Files panel and it becomes the Top-File. ` +
+        `Otherwise check the spelling of your entity's port names.`,
     };
   }
 

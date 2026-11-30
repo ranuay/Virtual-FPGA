@@ -265,7 +265,8 @@ interface RowContext {
 }
 /** The board key a row's pin names: the student's pin, else the constraint's board port. */
 function pinKey(port: DesignPort, { constraints, pins }: RowContext): string {
-  return pins.get(port.name.toLowerCase()) ?? (constraints.get(port.name) ?? '').toLowerCase();
+  // The panel sends the choice's label (`CA…DP`), and keys are the board's lowercase spelling.
+  return (pins.get(port.name.toLowerCase()) ?? constraints.get(port.name) ?? '').toLowerCase();
 }
 
 /**
@@ -290,9 +291,13 @@ function rowPin(port: DesignPort, { board, pins }: RowContext): { pinned?: strin
 /**
  * The board port names the row lists for its pin, when it covers more than one: a word pins
  * several (`CA`…`CG`), a single-bit pin names one and the port's spec already says which.
+ * A range of one vector's bits (`LED[8:6]`) is not a word: it names that vector three times,
+ * and the row's package pins come from the pin's own range instead.
  */
 function portNames(bits: readonly { readonly name: string }[] | undefined): string[] | undefined {
-  return bits === undefined || bits.length < 2 ? undefined : bits.map((binding) => binding.name);
+  if (bits === undefined || bits.length < 2) return undefined;
+  const names = bits.map((binding) => binding.name);
+  return new Set(names).size === names.length ? names : undefined;
 }
 
 /** One row: what the port is, what it is pinned to, and the board ports it may go on. */

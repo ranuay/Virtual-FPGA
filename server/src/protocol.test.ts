@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { decodeClientFrame, encodeClientFrame, parseRunHeader } from './protocol.js';
+import { decodeClientFrame, decodeServerFrame, encodeClientFrame, encodeServerFrame, parseRunHeader } from './protocol.js';
 
 /** docs/impl_split_screen.md D20: `RUN <topFile> [@<unit>]`. */
 
@@ -59,6 +59,25 @@ describe('STIM', () => {
     for (const text of ['STIM 1110/0', 'STIM 1110/1000000001', 'STIM 1110/ 1111', 'STIM 11x0', `STIM ${Array(33).fill('1').join(' ')}`]) {
       assert.ok('message' in decodeClientFrame(text), text);
     }
+  });
+});
+
+/**
+ * `FLOW` is the one server frame whose body is another document (`flowWire`'s state), and
+ * the decoder used to reject it as an unknown verb — the panel's frames never reached a
+ * client that decodes before reading. Both ends go through this function, so the round
+ * trip is the whole contract.
+ */
+describe('FLOW', () => {
+  const STATE = JSON.stringify({ steps: [{ step: 'synthesis', status: 'done' }], board: 'idle', ports: [], canProgram: false });
+
+  test('round-trips the panel state unparsed', () => {
+    assert.deepEqual(decodeServerFrame(encodeServerFrame({ verb: 'FLOW', state: STATE })), { verb: 'FLOW', state: STATE });
+  });
+
+  test('is a multi-line frame, so its body must be present', () => {
+    assert.equal(encodeServerFrame({ verb: 'FLOW', state: STATE }), `FLOW\n${STATE}`);
+    assert.ok('message' in decodeServerFrame('FLOW'));
   });
 });
 

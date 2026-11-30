@@ -6,6 +6,8 @@ import { EXAMPLE_FILES, STARTER_FILES, type VhdlFile } from './files';
 import { EXAMPLES, copyExample, examplesFor, filterExamples, hasExamples, type Example } from './examples';
 import { DEFAULT_BOARD, builtInBoard } from '../../boards/boardCatalog';
 
+const BOARDS = ['default', 'basys3', 'nexys-a7', 'de10-lite'].map((id) => builtInBoard(id));
+
 const example = (id: string): Example => {
   const found = EXAMPLES.find((e) => e.id === id);
   if (!found) throw new Error(`no example ${id}`);
@@ -28,12 +30,22 @@ describe('the examples catalogue', () => {
     for (const file of EXAMPLE_FILES) expect(offered.has(file.id), file.name).toBe(true);
   });
 
-  test("every example's files exist and sit in its language's folder", () => {
+  test("every example's built-in files exist and sit in its language's folder", () => {
     for (const e of EXAMPLES) {
       for (const id of e.fileIds) {
         const file = EXAMPLE_FILES.find((f) => f.id === id);
-        expect(file, `${e.id}: ${id}`).toBeDefined();
-        expect(file?.folder).toBe(e.language);
+        // A board folder may ship a file under its own id (Bab 7's ALU); the board tests cover those.
+        if (file === undefined) continue;
+        expect(file.folder, `${e.id}: ${id}`).toBe(e.language);
+      }
+    }
+  });
+
+  test('a card names every file the board it is offered on ships', () => {
+    for (const board of BOARDS) {
+      for (const e of examplesFor(board)) {
+        const { added } = copyExample(e, [], idSequence(), board);
+        expect(added.length, `${board.id}: ${e.id}`).toBeGreaterThan(0);
       }
     }
   });
@@ -46,10 +58,15 @@ describe('filterExamples', () => {
 
   test('keeps only the chosen languages', () => {
     const verilogOnly = filterExamples(EXAMPLES, '', new Set(['verilog']));
-    expect(verilogOnly.length).toBe(EXAMPLES.length / 2);
+    expect(verilogOnly.length).toBe(EXAMPLES.filter((e) => e.language === 'verilog').length);
     expect(verilogOnly.every((e) => e.language === 'verilog')).toBe(true);
     expect(filterExamples(EXAMPLES, 'blink', new Set(['vhdl'])).map((e) => e.id)).toEqual(['blink_vhdl']);
     expect(filterExamples(EXAMPLES, '', new Set())).toEqual([]);
+  });
+
+  test('a card written for one language is found, and kept out by the other language filter', () => {
+    expect(filterExamples(EXAMPLES, 'bab 7').map((e) => e.id)).toEqual(['bab7_alu_vhdl', 'bab7_adder_8bit_vhdl']);
+    expect(filterExamples(EXAMPLES, 'bab 7', new Set(['verilog']))).toEqual([]);
   });
 
   test('matches title, language and file name, every word required', () => {
@@ -113,14 +130,24 @@ describe('examples written for Basys 3, Nexys A7 and DE10-Lite', () => {
   const boards = ['basys3', 'nexys-a7', 'de10-lite'].map((id) => builtInBoard(id));
 
   test('only boards with their own display files offer the display examples', () => {
-    const original = EXAMPLES.filter((e) => !e.usesHex).map((e) => e.id);
+    // A card naming a file no built-in example has ships in one board's folder alone: the
+    // Bab 7 designs live in the Nexys A7 folder, and no other board is offered them.
+    const boardOnly = new Set(
+      EXAMPLES.filter((e) => e.fileIds.some((id) => !EXAMPLE_FILES.some((file) => file.id === id))).map((e) => e.id),
+    );
+    const original = EXAMPLES.filter((e) => !e.usesHex && !boardOnly.has(e.id)).map((e) => e.id);
     expect(original).not.toContain('key_counter_7seg_vhdl');
+    expect(original).not.toContain('bab7_alu_vhdl');
+    expect(original).not.toContain('bab7_adder_8bit_vhdl');
     for (const board of boards) {
       expect(hasExamples(board), board.name).toBe(true);
-      const expected = board.id === 'de10-lite' ? original : EXAMPLES.map((e) => e.id);
+      const expected = EXAMPLES.filter((e) => {
+        if (board.id === 'de10-lite' && e.usesHex) return false;
+        return !boardOnly.has(e.id) || board.id === 'nexys-a7';
+      }).map((e) => e.id);
       expect(examplesFor(board).map((e) => e.id), board.name).toEqual(expected);
     }
-    expect(examplesFor(DEFAULT_BOARD)).toEqual(EXAMPLES);
+    expect(examplesFor(DEFAULT_BOARD).map((e) => e.id)).toEqual(original);
   });
 
   test('a board with neither the Default shape nor files of its own has none', () => {

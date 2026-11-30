@@ -323,8 +323,12 @@ describe('the design flow in a session', () => {
       await session.handleRun(FILES, 'top.vhdl');
       await session.handleFlowRun('synthesis');
       const ports = lastFlow(frames).ports;
-      // A 1-bit input may go on either clock; a 10-bit output only on the 10 LEDs.
-      assert.deepEqual(ports.find((port) => port.name === 'CLOCK_50')?.choices, ['CLOCK_50', 'CLOCK_500Hz']);
+      // A 1-bit input may go on either clock, and on any one switch or button: § 7.6's own
+      // example is `led[0]` on LED0, so a scalar port gets the single bits too.
+      const clock = ports.find((port) => port.name === 'CLOCK_50')?.choices ?? [];
+      assert.deepEqual(clock.slice(0, 2), ['CLOCK_50', 'CLOCK_500Hz']);
+      assert.ok(clock.includes('SW[0]'), clock.join(', '));
+      assert.ok(!clock.includes('SW'), 'a scalar port cannot fill all sixteen switches');
       assert.deepEqual(ports.find((port) => port.name === 'SW')?.choices, ['SW']);
       assert.deepEqual(ports.find((port) => port.name === 'LEDR')?.choices, ['LEDR']);
     });
@@ -340,8 +344,13 @@ describe('the design flow in a session', () => {
       await session.handleRun(FILES, 'top.vhdl');
       await session.handleFlowRun('synthesis');
       const rows = lastFlow(frames).ports;
-      assert.deepEqual(rows.find((port) => port.name === 'seg7')?.choices, ['CA…CG']);
-      assert.deepEqual(rows.find((port) => port.name === 'seg8')?.choices, ['AN', 'CA…DP']);
+      // The word comes first, then the windows of the wider vectors a segment port also fills.
+      const seg7 = rows.find((port) => port.name === 'seg7')?.choices ?? [];
+      assert.equal(seg7[0], 'CA…CG');
+      assert.ok(seg7.includes('LED[6:0]'), seg7.join(', '));
+      const seg8 = rows.find((port) => port.name === 'seg8')?.choices ?? [];
+      assert.deepEqual(seg8.slice(0, 2), ['AN', 'CA…DP']);
+      assert.ok(seg8.includes('LED[7:0]'), seg8.join(', '));
       session.handleFlowPin('seg8', 'CA…DP');
       await session.handleFlowRun('ioPlanning');
       const pinned = lastFlow(frames).ports.find((port) => port.name === 'seg8');

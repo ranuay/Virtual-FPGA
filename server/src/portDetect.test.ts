@@ -50,5 +50,8 @@ describe('findTopEntity on another board', () => {
     const top = findTopEntity(files, DE1_SOC_BOARD_IO);
     assert.ok('message' in top);
     assert.match(top.message, /\(clock_50, clock_500hz, sw, key, ledr, hex0, hex1, hex2, hex3, hex4, hex5, rst\)/);
+    // A hierarchical design's ports are its own names, not the board's, so the fix is to
+    // choose the top file rather than to rename ports that are already right.
+    assert.match(top.message, /mark .*as Top/);
   });
 });

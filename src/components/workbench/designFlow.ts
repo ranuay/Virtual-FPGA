@@ -172,3 +172,19 @@ export function canRun(flow: FlowWire, step: FlowStep): boolean {
   if (status === 'running') return false;
   return step === 'program' ? flow.canProgram : true;
 }
+
+/**
+ * A different Top Module was chosen (`PRD.md` § 7.4): every step becomes `outdated`, and a
+ * programmed board becomes `stale` — it is still running the bitstream of the design that
+ * was top until now. Mirrors the server's `invalidate(state, 'top')`, which sends the same
+ * answer with the next `FLOW` frame; this one is applied at the click so the panel and the
+ * board already say so, rather than the panel waiting for a run the student may not start.
+ * Steps that never ran, or failed, are left alone: `not_run` already says they are unusable.
+ */
+export function invalidateForNewTop(flow: FlowWire): FlowWire {
+  return {
+    ...flow,
+    steps: flow.steps.map((row) => (row.status === 'done' ? { ...row, status: 'outdated' as const } : row)),
+    board: flow.board === 'programmed' ? 'stale' : flow.board,
+  };
+}

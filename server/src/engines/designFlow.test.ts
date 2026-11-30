@@ -6,6 +6,7 @@ import {
   canProgram,
   fail,
   FLOW_STEPS,
+  flowWire,
   initialFlow,
   invalidate,
   isEducational,
@@ -17,6 +18,7 @@ import {
   type FlowState,
   type FlowStep,
 } from './designFlow.js';
+import { NEXYS_A7_BOARD_IO } from '../testSupport/boards.js';
 
 /** A flow that reached `step` by running every step up to it in order. */
 function flowThrough(...steps: readonly FlowStep[]): FlowState {
@@ -181,5 +183,31 @@ describe('invalidation (§ 7.4)', () => {
     const stale = invalidate(complete(), 'source');
     const state = succeed(begin(stale, 'synthesis'), 'synthesis');
     assert.equal(state.board, 'stale');
+  });
+});
+
+describe('the port rows (§ 7.3, § 7.6)', () => {
+  const rowOf = (name: string, width: number, pin: string) => {
+    const ports = [{ name, direction: 'out' as const, width }];
+    const flow = flowWire(initialFlow(), ports, {
+      constraints: new Map([[name, pin]]),
+      pins: new Map([[name.toLowerCase(), pin]]),
+      board: NEXYS_A7_BOARD_IO,
+    });
+    return flow.ports[0];
+  };
+
+  test('a range of one vector names no word bits, so the row keeps the pin it wrote', () => {
+    // `LED[7:0]` is eight bits of one board port, not the eight ports a display word is;
+    // naming the vector eight times would give the row the whole vector's pins.
+    const row = rowOf('sum', 8, 'LED[7:0]');
+    assert.equal(row?.pin, 'LED[7:0]');
+    assert.equal(row?.bits, undefined);
+    assert.ok(row?.choices?.includes('LED[7:0]'), row?.choices?.join(', '));
+  });
+
+  test('a word still names the board ports its bits are', () => {
+    const row = rowOf('seg', 8, 'CA…DP');
+    assert.deepEqual(row?.bits, ['CA', 'CB', 'CC', 'CD', 'CE', 'CF', 'CG', 'DP']);
   });
 });

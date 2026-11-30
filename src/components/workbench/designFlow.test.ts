@@ -6,7 +6,7 @@
  * agree with the ones the session enforces.
  */
 import { describe, expect, test } from 'vitest';
-import { canRun, parseFlow, unmetPrerequisites, FLOW_STEPS, type FlowStep } from './designFlow';
+import { canRun, invalidateForNewTop, parseFlow, unmetPrerequisites, FLOW_STEPS, type FlowStep } from './designFlow';
 
 const wire = (statuses: Partial<Record<FlowStep, string>> = {}, extra: Record<string, unknown> = {}) =>
   JSON.stringify({
@@ -69,5 +69,47 @@ describe('jumping ahead (§ 7.5)', () => {
     const flow = parseFlow(wire({ synthesis: 'running' }));
     expect(flow && canRun(flow, 'synthesis')).toBe(false);
     expect(flow && canRun(flow, 'hardware')).toBe(true);
+  });
+});
+
+/** `parseFlow` of a wire known to be well formed; throws if the panel would refuse it. */
+const mustParse = (statuses: Partial<Record<FlowStep, string>>, extra: Record<string, unknown> = {}) => {
+  const body = wire(statuses, extra);
+  const flow = parseFlow(body);
+  if (flow === undefined) throw new Error(`the wire should parse: ${body}`);
+  return flow;
+};
+
+describe('a new Top Module (§ 7.4)', () => {
+  const finished = () =>
+    mustParse(
+      { synthesis: 'done', ioPlanning: 'done', implement: 'done', bitstream: 'done', hardware: 'done', connect: 'done', program: 'done' },
+      { board: 'programmed' },
+    );
+
+  test('moves every finished step to outdated, and a programmed board to stale', () => {
+    const after = invalidateForNewTop(finished());
+    expect(after.steps.map((row) => row.status)).toEqual(FLOW_STEPS.map(() => 'outdated'));
+    expect(after.board).toBe('stale');
+  });
+
+  test('leaves steps that never ran or failed alone, and an unprogrammed board unchanged', () => {
+    const flow = mustParse({ synthesis: 'done', ioPlanning: 'failed', hardware: 'done' }, { board: 'connected' });
+    const after = invalidateForNewTop(flow);
+    expect(after.steps.find((row) => row.step === 'synthesis')?.status).toBe('outdated');
+    expect(after.steps.find((row) => row.step === 'ioPlanning')?.status).toBe('failed');
+    expect(after.steps.find((row) => row.step === 'implement')?.status).toBe('not_run');
+    expect(after.board).toBe('connected');
+  });
+
+  test('an outdated step is still missing its prerequisite, so the jump dialog runs it again', () => {
+    const after = invalidateForNewTop(finished());
+    expect(unmetPrerequisites(after, 'implement')).toEqual(['synthesis']);
+    expect(unmetPrerequisites(after, 'bitstream')).toEqual(['implement']);
+  });
+
+  test('keeps the ports and the pin choices the panel is showing', () => {
+    const flow = mustParse({ synthesis: 'done' }, { ports: [{ name: 'a', direction: 'in', width: 3, pin: 'sw[2..0]' }] });
+    expect(invalidateForNewTop(flow).ports).toEqual(flow.ports);
   });
 });

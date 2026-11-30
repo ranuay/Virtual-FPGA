@@ -69,17 +69,24 @@ function widthOf(type: string): number {
  * lowering rewrites most operators onto `unsigned(...)`, so the operator itself is
  * matched before the call that wraps it.
  */
+const OPERATORS: readonly (readonly [RegExp, string])[] = [
+  [/\bwhen\b[\s\S]*\belse\b/, 'MUX'],
+  [/^\s*with\b[\s\S]*\bselect\b/, 'MUX'],
+  [/\bwhen\s+(?:"|others)/, 'MUX'],
+  [/\+/, 'ADD'],
+  [/-/, 'SUB'],
+  [/&/, 'CONCAT'],
+  [/\bnot\b/, 'NOT'],
+  [/\band\b/, 'AND'],
+  [/\bor\b/, 'OR'],
+  [/\bxor\b/, 'XOR'],
+  [/=/, 'EQ'],
+];
+
 function operatorOf(rhs: string): string {
-  if (/\bwhen\b[\s\S]*\belse\b/.test(rhs)) return 'MUX';
-  if (/^\s*with\b[\s\S]*\bselect\b/.test(rhs) || /\bwhen\s+(?:"|others)/.test(rhs)) return 'MUX';
-  if (/[^-]\+\s*unsigned|unsigned\s*\([^)]*\)\s*\+/.test(rhs) || /\+/.test(rhs)) return 'ADD';
-  if (/-/.test(rhs)) return 'SUB';
-  if (/&/.test(rhs)) return 'CONCAT';
-  if (/\bnot\b/.test(rhs)) return 'NOT';
-  if (/\band\b/.test(rhs)) return 'AND';
-  if (/\bor\b/.test(rhs)) return 'OR';
-  if (/\bxor\b/.test(rhs)) return 'XOR';
-  if (/=/.test(rhs)) return 'EQ';
+  for (const [pattern, op] of OPERATORS) {
+    if (pattern.test(rhs)) return op;
+  }
   return 'LOGIC';
 }
 
@@ -107,11 +114,6 @@ interface Statement {
 /** Comments that only wrap another statement are dropped; the ones carrying a line stay. */
 const SOURCE_COMMENT = /^\s*--\s*(\S+\.vhd[l]?):(\d+)(?::\d+)?\s*$/i;
 
-/**
- * Splits the architecture body into statements. A statement ends at a `;` that is
- * not inside parentheses, so the `with … select` and `when … else` forms that GHDL
- * spreads over several lines arrive whole.
- */
 /** Drops a trailing `--` comment, leaving a `--` inside a quoted literal alone. */
 function stripComment(line: string): string {
   let quoted = false;
@@ -123,48 +125,195 @@ function stripComment(line: string): string {
   return line;
 }
 
+/** How many parentheses a line opens, net: a statement may span several lines. */
+function bracketDelta(text: string): number {
+  let delta = 0;
+  for (const character of text) {
+    if (character === '(') delta += 1;
+    if (character === ')') delta -= 1;
+  }
+  return delta;
+}
+
+/** A statement while it is still being assembled, line by line. */
+interface Walk {
+  source: { file: string; line: number } | undefined;
+  clocked: boolean;
+  buffer: string;
+  depth: number;
+}
+
+/**
+ * Reads a line that carries no assignment of its own - blank, or one of the words
+ * that only open and close a region (`process`, `if rising_edge`, `begin`, `end if`)
+ * - and says whether it was one, so the caller can skip it.
+ */
+function skipLine(trimmed: string, walk: Walk): boolean {
+  if (trimmed === '') return true;
+  if (trimmed.startsWith('process')) {
+    walk.clocked = false;
+    return true;
+  }
+  if (/^if\s+rising_edge\s*\(/i.test(trimmed)) {
+    walk.clocked = true;
+    return true;
+  }
+  return /^(begin|end\s+if|else|elsif|end\s+process)\b/i.test(trimmed);
+}
+
+/** The statement a finished buffer holds, when it assigns at all. */
+function statementFrom(walk: Walk): Statement | undefined {
+  const text = walk.buffer.slice(0, -1).trim();
+  walk.buffer = '';
+  walk.depth = 0;
+  const arrow = text.indexOf('<=');
+  if (arrow === -1) return undefined;
+  const target = text.slice(0, arrow).trim();
+  if (!/^[A-Za-z_]\w*$/.test(target)) return undefined;
+  const statement: Statement = { target, rhs: text.slice(arrow + 2).trim(), ...walk.source, clocked: walk.clocked };
+  if (!walk.clocked) walk.source = undefined;
+  return statement;
+}
+
+/**
+ * Splits the architecture body into statements. A statement ends at a `;` that is
+ * not inside parentheses, so the `with … select` and `when … else` forms that GHDL
+ * spreads over several lines arrive whole.
+ */
 function statements(body: string): readonly Statement[] {
   const result: Statement[] = [];
-  let source: { file: string; line: number } | undefined;
-  let clocked = false;
-  let buffer = '';
-  let depth = 0;
+  const walk: Walk = { source: undefined, clocked: false, buffer: '', depth: 0 };
   for (const raw of body.split('\n')) {
     const line = raw.replace(/\r$/, '');
     // The provenance comment is read before the line is stripped: it *is* a comment.
     const comment = SOURCE_COMMENT.exec(line);
     if (comment !== null) {
-      source = { file: comment[1] as string, line: Number(comment[2]) };
+      walk.source = { file: comment[1] as string, line: Number(comment[2]) };
       continue;
     }
     const trimmed = stripComment(line).trim();
-    if (trimmed === '') continue;
-    if (trimmed.startsWith('process')) {
-      clocked = false;
-      continue;
-    }
-    if (/^if\s+rising_edge\s*\(/i.test(trimmed)) {
-      clocked = true;
-      continue;
-    }
-    if (/^(begin|end\s+if|else|elsif|end\s+process)\b/i.test(trimmed)) continue;
-    buffer += (buffer === '' ? '' : ' ') + trimmed;
-    for (const character of trimmed) {
-      if (character === '(') depth += 1;
-      if (character === ')') depth -= 1;
-    }
-    if (depth > 0 || !buffer.endsWith(';')) continue;
-    const text = buffer.slice(0, -1).trim();
-    buffer = '';
-    depth = 0;
-    const arrow = text.indexOf('<=');
-    if (arrow === -1) continue;
-    const target = text.slice(0, arrow).trim();
-    if (!/^[A-Za-z_]\w*$/.test(target)) continue;
-    result.push({ target, rhs: text.slice(arrow + 2).trim(), ...source, clocked });
-    if (!clocked) source = undefined;
+    if (skipLine(trimmed, walk)) continue;
+    walk.buffer += (walk.buffer === '' ? '' : ' ') + trimmed;
+    walk.depth += bracketDelta(trimmed);
+    if (walk.depth > 0 || !walk.buffer.endsWith(';')) continue;
+    const statement = statementFrom(walk);
+    if (statement !== undefined) result.push(statement);
   }
   return result;
+}
+
+/** The identifiers a declaration introduces, from `a, b : std_logic`. */
+function declaredNames(list: string | undefined): readonly string[] {
+  return (list ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name) => /^[A-Za-z_]\w*$/.test(name));
+}
+
+/** Records the names one declaration line introduces, all at the same type. */
+function declare(declarations: Map<string, Decl>, names: readonly string[], decl: Decl): void {
+  for (const name of names) declarations.set(name, decl);
+}
+
+/** A `subtype` line names a type, not a signal: there is nothing to draw for it. */
+function isBareSubtype(subtypeBody: string | undefined, signalNames: string | undefined): boolean {
+  return subtypeBody !== undefined && signalNames === undefined;
+}
+
+/** The declarations the netlist makes: subtypes, signals, and the entity's ports. */
+function declarationsOf(vhdl: string): Map<string, Decl> {
+  const declarations = new Map<string, Decl>();
+  const pattern = /^\s*(?:subtype\s+(\w+)\s+is\s+(.+?);|signal\s+([\w, ]+?)\s*:\s*(.+?);|(\w+(?:\s*,\s*\w+)*)\s*:\s*(in|out|inout)\s+(.+?)(?:;|$))/gim;
+  let declared: RegExpExecArray | null;
+  while ((declared = pattern.exec(vhdl)) !== null) {
+    const [, , subtypeBody, signalNames, signalType, portNames, direction, portType] = declared;
+    if (isBareSubtype(subtypeBody, signalNames)) continue;
+    const type = (signalType ?? portType ?? '').trim();
+    if (type === '') continue;
+    const decl: Decl = { width: widthOf(type), ...(direction === undefined ? {} : { direction: direction as Decl['direction'] }) };
+    declare(declarations, declaredNames(signalNames ?? portNames), decl);
+  }
+  return declarations;
+}
+
+// GHDL's renames: every port gets a working copy named `wrap_<port>`, and the port is
+// handed to it (`wrap_a <= typ_wrap_a(a)`) and back (`y <= std_logic_vector(wrap_y)`).
+// Those are not logic, they are the same signal; collapsing them leaves the port's own
+// name on every block that touches it.
+function aliasesOf(declarations: Map<string, Decl>): Map<string, string> {
+  const alias = new Map<string, string>();
+  for (const name of declarations.keys()) {
+    if (!name.startsWith('wrap_')) continue;
+    const port = name.slice('wrap_'.length);
+    if (declarations.get(port)?.direction !== undefined) alias.set(name, port);
+  }
+  return alias;
+}
+
+/** The word a port's block shows for its direction. */
+function directionOp(direction: Decl['direction']): string {
+  if (direction === 'out') return 'OUT';
+  if (direction === 'in') return 'IN';
+  return 'INOUT';
+}
+
+/** The block each declared signal starts as: a port, or plain logic. */
+function nodesOf(declarations: Map<string, Decl>): Map<string, SchematicNode> {
+  const nodes = new Map<string, SchematicNode>();
+  for (const [name, declaration] of declarations) {
+    const port = declaration.direction !== undefined;
+    nodes.set(name, {
+      id: name,
+      name,
+      kind: port ? 'port' : 'logic',
+      op: port ? directionOp(declaration.direction) : 'LOGIC',
+      width: declaration.width,
+      ...(declaration.direction === undefined ? {} : { direction: declaration.direction }),
+    });
+  }
+  return nodes;
+}
+
+/** The block a driven signal becomes: its operator, kind, and source line. */
+function drivenNode(current: SchematicNode, statement: Statement): SchematicNode {
+  const op = statement.clocked ? 'REG' : operatorOf(statement.rhs);
+  return {
+    ...current,
+    ...(current.direction === 'out' ? { op: 'OUT' } : { op }),
+    ...(current.kind === 'port' ? {} : { kind: statement.clocked ? 'reg' : 'logic' }),
+    ...(statement.file === undefined ? {} : { file: statement.file }),
+    ...(statement.line === undefined ? {} : { line: statement.line }),
+  };
+}
+
+/** Adds one wire, unless it is a self-loop or already drawn. */
+function addEdge(edges: SchematicEdge[], from: string, to: string): void {
+  if (from === to) return;
+  if (edges.some((edge) => edge.from === from && edge.to === to)) return;
+  edges.push({ from, to });
+}
+
+/** The drawing being built: its blocks, GHDL's aliases, and its wires. */
+interface Drawing {
+  readonly nodes: Map<string, SchematicNode>;
+  readonly alias: Map<string, string>;
+  readonly edges: SchematicEdge[];
+}
+
+/** Turns one assignment into a block and its incoming wires, in place. */
+function applyStatement(statement: Statement, drawing: Drawing): void {
+  const resolve = (name: string): string => drawing.alias.get(name) ?? name;
+  const target = resolve(statement.target);
+  const reads = identifiersIn(statement.rhs)
+    .map(resolve)
+    .filter((name) => drawing.nodes.has(name) && name !== target);
+  if (reads.length === 0) return;
+  const current = drawing.nodes.get(target);
+  if (current === undefined) return;
+  // A port's block already exists; an assignment into it is the output's driver.
+  if (current.kind === 'port' && current.direction !== 'out') return;
+  drawing.nodes.set(target, drivenNode(current, statement));
+  for (const from of reads) addEdge(drawing.edges, from, target);
 }
 
 /**
@@ -173,87 +322,18 @@ function statements(body: string): readonly Statement[] {
  * rather than by whatever GHDL happened to print.
  */
 export function parseNetlist(vhdl: string, top: string): SchematicWire {
-  const declarations = new Map<string, Decl>();
-  const declarationsOnly = /^\s*(?:subtype\s+(\w+)\s+is\s+(.+?);|signal\s+([\w, ]+?)\s*:\s*(.+?);|(\w+(?:\s*,\s*\w+)*)\s*:\s*(in|out|inout)\s+(.+?)(?:;|$))/gim;
-  let declared: RegExpExecArray | null;
-  while ((declared = declarationsOnly.exec(vhdl)) !== null) {
-    const [, , subtypeBody, signalNames, signalType, portNames, direction, portType] = declared;
-    if (subtypeBody !== undefined && signalNames === undefined) continue;
-    const names = (signalNames ?? portNames ?? '')
-      .split(',')
-      .map((name) => name.trim())
-      .filter((name) => /^[A-Za-z_]\w*$/.test(name));
-    const type = (signalType ?? portType ?? '').trim();
-    if (type === '') continue;
-    const width = widthOf(type);
-    for (const name of names) {
-      declarations.set(name, { width, ...(direction === undefined ? {} : { direction: direction as Decl['direction'] }) });
-    }
-    void subtypeBody;
-  }
+  const declarations = declarationsOf(vhdl);
+  const drawing: Drawing = { nodes: nodesOf(declarations), alias: aliasesOf(declarations), edges: [] };
   const architecture = vhdl.slice(vhdl.search(/^\s*architecture\b/im));
-  const parsed = statements(architecture);
-
-  // GHDL's renames: every port gets a working copy named `wrap_<port>`, and the port is
-  // handed to it (`wrap_a <= typ_wrap_a(a)`) and back (`y <= std_logic_vector(wrap_y)`).
-  // Those are not logic, they are the same signal; collapsing them leaves the port's own
-  // name on every block that touches it.
-  const alias = new Map<string, string>();
-  for (const name of declarations.keys()) {
-    if (!name.startsWith('wrap_')) continue;
-    const port = name.slice('wrap_'.length);
-    if (declarations.get(port)?.direction !== undefined) alias.set(name, port);
-  }
-  const resolve = (name: string): string => alias.get(name) ?? name;
-  const nodes = new Map<string, SchematicNode>();
-  for (const [name, declaration] of declarations) {
-    const port = declaration.direction !== undefined;
-    nodes.set(name, {
-      id: name,
-      name,
-      kind: port ? 'port' : 'logic',
-      op: port ? (declaration.direction === 'out' ? 'OUT' : declaration.direction === 'in' ? 'IN' : 'INOUT') : 'LOGIC',
-      width: declaration.width,
-      ...(declaration.direction === undefined ? {} : { direction: declaration.direction }),
-    });
-  }
-
-  const edges: SchematicEdge[] = [];
-  const addEdge = (from: string, to: string): void => {
-    if (from === to) return;
-    if (edges.some((edge) => edge.from === from && edge.to === to)) return;
-    edges.push({ from, to });
-  };
-
-  for (const statement of parsed) {
-    const target = resolve(statement.target);
-    const reads = identifiersIn(statement.rhs)
-      .map(resolve)
-      .filter((name) => nodes.has(name) && name !== target);
-    if (reads.length === 0) continue;
-    const current = nodes.get(target);
-    if (current === undefined) continue;
-    // A port's block already exists; an assignment into it is the output's driver.
-    if (current.kind === 'port' && current.direction !== 'out') continue;
-    const op = statement.clocked ? 'REG' : operatorOf(statement.rhs);
-    nodes.set(target, {
-      ...current,
-      ...(current.direction === 'out' ? { op: 'OUT' } : { op }),
-      ...(current.kind === 'port' ? {} : { kind: statement.clocked ? 'reg' : 'logic' }),
-      ...(statement.file === undefined ? {} : { file: statement.file }),
-      ...(statement.line === undefined ? {} : { line: statement.line }),
-    });
-    for (const from of reads) addEdge(from, target);
-  }
-
+  for (const statement of statements(architecture)) applyStatement(statement, drawing);
   const drawn = new Set<string>();
-  for (const edge of edges) {
+  for (const edge of drawing.edges) {
     drawn.add(edge.from);
     drawn.add(edge.to);
   }
   return {
     top,
-    nodes: [...nodes.values()].filter((node) => node.kind === 'port' || drawn.has(node.id)),
-    edges,
+    nodes: [...drawing.nodes.values()].filter((node) => node.kind === 'port' || drawn.has(node.id)),
+    edges: drawing.edges,
   };
 }

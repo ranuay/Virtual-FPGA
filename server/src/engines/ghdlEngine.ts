@@ -22,6 +22,7 @@ import { boardInputNames, boardOutputNames, type BoardIo } from './boardPorts.js
 import { checkBoardPortShapes, shapeErrors, shapeNotes, type DeclaredPort } from './boardShapeCheck.js';
 import { explainUnconnectedPorts, planExtraPorts, type TopSource } from './extraPorts.js';
 import { ghdlPosition, portDeclarations } from './vhdlPorts.js';
+import { designFilesFor } from './designFiles.js';
 import { sameNameNotes } from './sameNameNotes.js';
 import { parseNetlist, type SchematicWire } from './netlist.js';
 import { connectPorts, type PinMap } from './ioPins.js';
@@ -263,15 +264,20 @@ async function prepare(request: PrepareRequest): Promise<PrepareResult> {
   return prepareAnalysed(request);
 }
 
-/** Analyses the student's files, then decides how the top runs. */
+/**
+ * Analyses the student's design files, then decides how the top runs. The project's own
+ * testbenches are left out: the board testbench is this engine's, and a student's `_tb`
+ * file whose component ports have drifted fails analysis and would fail the whole run.
+ */
 async function prepareAnalysed({ dir, files, topFile, runTarget, wave, board, pins }: PrepareRequest): Promise<PrepareResult> {
+  const design = designFilesFor(files, topFile);
   // Every file is analysed before our own port scan, so a genuine syntax error gets
   // GHDL's real diagnosis under `analyze` instead of being intercepted early by
   // `findTopEntity`'s regex heuristic, which runs on source not yet known to be VHDL.
-  const analysisErrors = await analyzeToFixedPoint(dir, files);
+  const analysisErrors = await analyzeToFixedPoint(dir, design);
   if (analysisErrors !== undefined) return failure('analyze', analysisErrors);
 
-  const top = findTopEntity([...files], board, topFile, runTarget);
+  const top = findTopEntity([...design], board, topFile, runTarget);
   if ('message' in top) return failure('elaborate', top.message);
 
   // The library holds whichever same-named entity was analysed last: analysing the top's

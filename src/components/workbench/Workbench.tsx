@@ -56,7 +56,7 @@ import { CodeEditor } from './CodeEditor';
 import { EmptyProject } from './EmptyProject';
 import { SimulationCard, type SimStatus } from './SimulationCard';
 import { DesignFlowPanel } from './DesignFlowPanel';
-import { unmetPrerequisites, type FlowStep, type FlowWire } from './designFlow';
+import { invalidateForNewTop, unmetPrerequisites, type FlowStep, type FlowWire } from './designFlow';
 import { ConsoleOutput, type ConsoleLine, type ConsoleLink } from './ConsoleOutput';
 import { appendCapped } from './consoleLines';
 import { UPLOAD_ACCEPT, folderAfterRename, folderForUpload, topAfterDelete } from './fileKinds';
@@ -694,6 +694,9 @@ export function Workbench() {
   const isSimulating = status !== 'stopped';
 
   const makeTop = (id: string) => {
+    // Choosing a different top module makes the earlier steps meaningless (§ 7.4): the
+    // design the panel ran had other ports. Only a change, never re-picking the same file.
+    if (id !== topFileId) setFlow((current) => (current === null ? current : invalidateForNewTop(current)));
     setTopFileId(id);
     setTopUnit(null);
   };

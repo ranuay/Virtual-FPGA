@@ -390,6 +390,11 @@ export function decodeServerFrame(text: string): ServerFrame | ProtocolError {
       return { verb, run };
     }
     case 'FLOW':
+      // The body is the panel's whole state, written by `flowWire`; the decoder hands it
+      // over unparsed, as the frontend's `parseFlow` does, so the two never disagree on
+      // which fields a step has.
+      if (!body) return { message: 'FLOW requires the panel state as its body' };
+      return { verb: 'FLOW', state: body };
     case 'SCHEMATIC':
       return { verb, state: body };
     case 'PONG':

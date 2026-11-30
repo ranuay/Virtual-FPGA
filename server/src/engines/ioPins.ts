@@ -93,22 +93,54 @@ export type PinResolution =
 
 /**
  * `pin` as the wires it makes. A board port's own key (or a display word's) is one wire; a
- * comma-separated list of bit keys is one wire per bit, in the order written.
+ * bit range (`SW[7:0]`, the handout's `a` on the low eight switches) or a comma-separated
+ * list of bit keys is one wire per bit, in the order the port's own bits run: bit 0 first.
  */
 export function resolvePin(pin: string, board: BoardIo): PinResolution {
-  const choice = pinTargets(board).find((candidate) => candidate.key === pin);
+  // The panel sends a choice's label, which is the board's own spelling (`CA…DP`, `SW[7:0]`);
+  // keys are lowercase, so the pin is matched case-insensitively rather than refused.
+  const choice = pinTargets(board).find((candidate) => candidate.key === pin.toLowerCase());
   if (choice !== undefined) return { ok: true, kind: 'port', label: choice.label, bits: choice.bits, width: choiceWidth(choice) };
+  const range = /^([^[\],]+)\[(\d+):(\d+)\]$/.exec(pin);
+  if (range !== null) return resolveRange(pin, range, board);
   const wanted = pin.split(',').map((part) => part.trim());
   if (wanted.some((part) => part === '')) return { ok: false, reason: `${pin} names no board bit.` };
   const bits = new Map(boardBits(board).map((bit) => [bit.key, bit.binding]));
   const resolved: BoardBinding[] = [];
   for (const part of wanted) {
-    const binding = bits.get(part);
+    const binding = bits.get(part.toLowerCase());
     if (binding === undefined) return { ok: false, reason: `${part} is not a board bit on this board.` };
-    if (resolved.some((taken) => bitKeyOf(taken) === part)) return { ok: false, reason: `${part} is pinned to more than one bit.` };
+    if (resolved.some((taken) => bitKeyOf(taken) === part.toLowerCase())) return { ok: false, reason: `${part} is pinned to more than one bit.` };
     resolved.push(binding);
   }
-  return { ok: true, kind: 'bits', label: wanted.join(','), bits: resolved, width: resolved.length };
+  return { ok: true, kind: 'bits', label: resolved.map(namedBit).join(','), bits: resolved, width: resolved.length };
+}
+
+/**
+ * `name[high:low]` as the bits it names, bit `low` first: a design port's bit 0 lands on the
+ * lowest board bit the pin wrote, which is what `a` on `SW[7:0]` means. `high < low` is
+ * refused rather than read as the range a student did not mean.
+ */
+function resolveRange(pin: string, match: readonly string[], board: BoardIo): PinResolution {
+  const name = match[1] ?? '';
+  const high = Number(match[2]);
+  const low = Number(match[3]);
+  if (high < low) return { ok: false, reason: `${pin} counts down: write ${name}[${low}:${high}] instead.` };
+  const bits = new Map(boardBits(board).map((bit) => [bit.key, bit.binding]));
+  const key = name.toLowerCase();
+  const resolved: BoardBinding[] = [];
+  for (let index = low; index <= high; index += 1) {
+    const binding = bits.get(`${key}[${index}]`);
+    if (binding === undefined) return { ok: false, reason: `${name}[${index}] is not a board bit on this board.` };
+    resolved.push(binding);
+  }
+  const spelling = resolved[0]?.name ?? name;
+  return { ok: true, kind: 'bits', label: `${spelling}[${high}:${low}]`, bits: resolved, width: resolved.length };
+}
+
+/** The bit as the board spells it: `SW[3]`, or `BTNC` for a scalar. What a row's pin reads. */
+function namedBit(binding: BoardBinding): string {
+  return binding.index === undefined ? binding.name : `${binding.name}[${binding.index}]`;
 }
 
 /** The bit key of one binding: `sw[3]` for a vector's bit, `ca` for a scalar. */
@@ -289,11 +321,38 @@ function applyPins(
   }
   return { ...table, errors };
 }
-/** The board ports a pin for `port` may go on: § 7.6's direction and width rules. */
+/** Whether § 7.6 lets `port` land on `choice`: its direction and its width both have to fit. */
+function fits(port: PinPort, choice: PinChoice): boolean {
+  const span = { ...choice, width: choiceWidth(choice) };
+  return directionError(port, span) === undefined && widthError(port, span) === undefined;
+}
+/**
+ * Every window of a wider vector that `port` fills exactly: an eight-bit `a` may go on
+ * `SW[7:0]` or on `SW[15:8]`, which is how the lab's own XDC pins it. A design port as
+ * wide as the board port, or wider than all of them, has no window left to offer.
+ */
+function windows(port: PinPort, board: BoardIo): readonly PinChoice[] {
+  const width = port.width;
+  if (width === undefined || width < 1) return [];
+  return boardBindings(board)
+    .filter((binding) => binding.index === undefined && binding.width > width)
+    .flatMap((binding) =>
+      Array.from({ length: binding.width - width + 1 }, (_, low) => {
+        // A one-bit window is the bit itself: `LED[8]`, the handout's `cout`, not `LED[8:8]`.
+        const top = low + width - 1;
+        const span = width === 1 ? `${low}` : `${top}:${low}`;
+        return {
+          key: `${binding.key}[${span}]`,
+          label: `${binding.name}[${span}]`,
+          // One bit each, so the window is exactly as wide as the port it fills.
+          bits: Array.from({ length: width }, (_, bit) => ({ ...binding, index: low + bit, width: 1 })),
+        };
+      }),
+    );
+}
+/** The pins a choice for `port` may name: § 7.6's board ports, words, and bit windows. */
 export function pinChoices(port: PinPort, board: BoardIo): readonly PinChoice[] {
-  return pinTargets(board).filter(
-    (choice) => directionError(port, { ...choice, width: choiceWidth(choice) }) === undefined && widthError(port, { ...choice, width: choiceWidth(choice) }) === undefined,
-  );
+  return [...pinTargets(board), ...windows(port, board)].filter((choice) => fits(port, choice));
 }
 
 /** A run of wires for one design port: `bits` is one board port, or a word's bits, LSB first. */

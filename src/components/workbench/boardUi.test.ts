@@ -26,7 +26,7 @@ import {
   runBoardLog,
   withBoardName,
 } from './boardText';
-import { copyExample, EXAMPLES, starterFilesFor } from './examples';
+import { copyExample, examplesFor, EXAMPLES, starterFilesFor } from './examples';
 import { languageOf, theOne } from '../../boards/boards.testSupport';
 import { signalRows, usesActiveLowSuffix } from './helpSignals';
 import { newFileContent } from './newFile';
@@ -83,8 +83,8 @@ describe('examples, starter files and New File on the DE1-SoC', () => {
     expect(declaredPorts(copy.name, copy.content)).toEqual(['CLOCK_50', 'KEY', 'HEX0', 'HEX1', 'HEX2', 'HEX3', 'HEX4', 'HEX5']);
   });
 
-  it('declares the board\'s names in both languages of every example', () => {
-    for (const example of EXAMPLES) {
+  it('declares the board\'s names in both languages of every example it offers', () => {
+    for (const example of examplesFor(DE1_SOC)) {
       const { added } = copyExample(example, [], () => 'x', DE1_SOC);
       for (const file of added) {
         const ports = declaredPorts(file.name, file.content);

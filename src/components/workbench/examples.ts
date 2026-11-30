@@ -15,7 +15,7 @@ import { languageOfName } from './fileKinds';
 import { EXAMPLE_FILES, STARTER_FILES, type VhdlFile } from './files';
 import { boardTopName, generateBoardTop } from '../../boards/boardTop';
 import { translateFromDefault, type Translation } from '../../boards/renamePorts';
-import { DEFAULT_BOARD } from '../../boards/boardCatalog';
+import { BUILT_IN_BOARDS, DEFAULT_BOARD } from '../../boards/boardCatalog';
 import { isDefaultShape } from '../../boards/shapeChange';
 import type { BoardDefinition } from '../../boards/types';
 
@@ -40,7 +40,10 @@ export interface Example {
   fileIds: readonly string[];
 }
 
-/** One catalogue entry, written once for both languages. */
+/**
+ * One catalogue entry, written once per language it exists in. An entry with no file for a
+ * language (Bab 7's ALU is VHDL only: the ACSL lab writes VHDL) has no card in it.
+ */
 interface ExampleEntry {
   key: string;
   title: string;
@@ -48,7 +51,7 @@ interface ExampleEntry {
   usesHex?: boolean;
   role: Example['role'];
   /** EXAMPLE_FILES ids in each language, the file to open first. */
-  files: Record<ExampleLanguage, readonly string[]>;
+  files: Partial<Record<ExampleLanguage, readonly string[]>>;
 }
 
 const CATALOGUE: readonly ExampleEntry[] = [
@@ -138,11 +141,36 @@ const CATALOGUE: readonly ExampleEntry[] = [
       verilog: ['and_gate_truthtable_tb_v', 'and_gate_v'],
     },
   },
+  {
+    key: 'bab7_alu',
+    title: 'Bab 7 ALU (Hierarchical)',
+    description:
+      'The chapter 7 ALU as one project of nine files, verbatim from the handout: half adder, full adder, 3-bit adder, full subtractor, 3-bit subtractor, 3-bit multiplier, 3-bit comparator, and the Top Module that joins them with component / port map. alu.vhd opens as the Top File; alu_tb.vhd runs on its own.',
+    role: 'design',
+    // The ACSL lab writes VHDL, so this example has no Verilog card.
+    files: {
+      vhdl: ['alu', 'halfadder', 'fulladder', 'adder_3bit', 'fullsubtractor', 'subtractor_3bit', 'multiplier_3bit', 'comparator_3bit', 'alu_tb'],
+    },
+  },
+  {
+    key: 'bab7_adder_8bit',
+    title: 'Bab 7: 8-bit Adder (Ripple Carry)',
+    description:
+      'The chapter 7 adder grown to eight bits: eight full adders chained by their carry, the same component / port map shape as the 3-bit adder. The sixteen switches hold both operands and the LEDs show the sum, the way the lab\'s Adder_8bit.docx reads it: a on SW7..0, b on SW15..8, cin on BTNC, sum on LED7..0, cout on LED8. adder_8bit.vhd opens as the Top File.',
+    role: 'design',
+    // The ACSL lab writes VHDL, so this example has no Verilog card.
+    files: {
+      vhdl: ['adder_8bit', 'fulladder', 'halfadder'],
+    },
+  },
 ];
 
-/** One card per catalogue entry and language. */
+/** One card per catalogue entry and each language it has files for. */
 export const EXAMPLES: readonly Example[] = CATALOGUE.flatMap(({ key, files, usesHex = false, ...text }) =>
-  EXAMPLE_LANGUAGES.map((language) => ({ ...text, key, usesHex, id: `${key}_${language}`, language, fileIds: files[language] })),
+  EXAMPLE_LANGUAGES.flatMap((language) => {
+    const fileIds = files[language];
+    return fileIds === undefined ? [] : [{ ...text, key, usesHex, id: `${key}_${language}`, language, fileIds }];
+  }),
 );
 
 /**
@@ -158,16 +186,31 @@ const BOARD_SOURCES: Record<string, string> = import.meta.glob('./boardExamples/
   eager: true,
 });
 
-/** Each board's own files by board id, under the id of the built-in file each one replaces. */
+/**
+ * A board's own file under the id the catalogue names it by: the built-in file's id when
+ * the board has a twin of it, else the file's own name (`halfadder.vhd` -> `halfadder`),
+ * so a board folder may hold a whole hierarchical design. The one file named after the
+ * board is its own top level, which sits under the built-in top's id.
+ */
+function boardFileId(boardId: string, folder: ExampleLanguage, name: string): string {
+  const builtIn = EXAMPLE_FILES.find((f) => f.folder === folder && f.name.toLowerCase() === name.toLowerCase());
+  if (builtIn) return builtIn.id;
+  const stem = name.slice(0, name.lastIndexOf('.'));
+  const board = BUILT_IN_BOARDS.find((b) => b.id === boardId);
+  if (board !== undefined && stem.toLowerCase() === boardTopName(board).toLowerCase()) {
+    return folder === 'vhdl' ? 'de1_soc' : 'de1_soc_v';
+  }
+  return stem;
+}
+
+/** Each board's own files by board id, under the id the catalogue names each one by. */
 const BOARD_EXAMPLE_FILES: ReadonlyMap<string, ReadonlyMap<string, VhdlFile>> = (() => {
   const boards = new Map<string, Map<string, VhdlFile>>();
   for (const [path, content] of Object.entries(BOARD_SOURCES)) {
     const [, boardId, folder, name] = /boardExamples\/([^/]+)\/(vhdl|verilog)\/([^/]+)$/.exec(path) ?? [];
     if (boardId === undefined) throw new Error(`Unexpected board example path "${path}"`);
-    const builtIn = EXAMPLE_FILES.find((f) => f.folder === folder && f.name.toLowerCase() === name.toLowerCase());
-    // The one file with no built-in twin is the board's own top level.
-    const id = builtIn?.id ?? (folder === 'vhdl' ? 'de1_soc' : 'de1_soc_v');
-    boards.set(boardId, (boards.get(boardId) ?? new Map()).set(id, { id, name, folder: folder as VhdlFile['folder'], content }));
+    const id = boardFileId(boardId, folder as ExampleLanguage, name);
+    boards.set(boardId, (boards.get(boardId) ?? new Map()).set(id, { id, name, folder, content }));
   }
   return boards;
 })();
@@ -198,14 +241,24 @@ export function hasExamples(board: BoardDefinition): boolean {
   return isDefaultShape(board.ports) || writtenForBoard(board);
 }
 
-/** Display examples need a board-specific file for the selected language. */
+/**
+ * The examples `board` is offered: every card on a Default-shaped board, and on a board
+ * with files of its own those whose files it has — a hierarchical example is offered only
+ * on the board that ships it, and a display example only where its display file exists.
+ * Any other board is offered none (§ 5.4).
+ */
 export function examplesFor(board: BoardDefinition): readonly Example[] {
-  if (isDefaultShape(board.ports)) return EXAMPLES;
-  if (!writtenForBoard(board)) return [];
+  const defaultShape = isDefaultShape(board.ports);
+  if (!defaultShape && !writtenForBoard(board)) return [];
+  const own = defaultShape ? undefined : BOARD_EXAMPLE_FILES.get(board.id);
+  // A card is offered only where every file it names can be found: the board's own folder
+  // first, then the built-in one. Bab 7's ALU lives only in the Nexys A7 folder, so its
+  // card is not offered on the other boards.
+  const offered = EXAMPLES.filter((e) => e.fileIds.every((id) => own?.has(id) || EXAMPLE_FILES.some((f) => f.id === id)))
+    .filter((e) => !e.usesHex || e.fileIds.every((id) => own?.has(id)));
+  if (own === undefined) return offered;
   const descriptions = BOARD_DESCRIPTIONS[board.id] ?? {};
-  const files = BOARD_EXAMPLE_FILES.get(board.id);
-  return EXAMPLES.filter((e) => !e.usesHex || e.fileIds.every((id) => files?.has(id)))
-    .map((e) => ({ ...e, description: descriptions[e.key] ?? e.description }));
+  return offered.map((e) => ({ ...e, description: descriptions[e.key] ?? e.description }));
 }
 
 /** The built-in file an example names. The catalogue is fixed (and tested), so a missing id is a bug. */
@@ -216,9 +269,16 @@ function exampleFile(id: string, board: BoardDefinition = DEFAULT_BOARD): VhdlFi
   return file;
 }
 
-/** Everything a search matches against: title, description, language and file names. */
+/**
+ * Everything a search matches against: title, description, language and file names. A file
+ * the board does not have (Bab 7's ALU outside the Nexys A7 folder) contributes no name,
+ * since its card is not offered there anyway.
+ */
 function searchText(example: Example, board: BoardDefinition): string {
-  const fileNames = example.fileIds.map((id) => exampleFile(id, board).name);
+  const own = writtenForBoard(board) ? BOARD_EXAMPLE_FILES.get(board.id) : undefined;
+  const fileNames = example.fileIds.map(
+    (id) => own?.get(id)?.name ?? EXAMPLE_FILES.find((f) => f.id === id)?.name ?? '',
+  );
   return [example.title, example.description, LANGUAGE_LABEL[example.language], ...fileNames].join(' ').toLowerCase();
 }
 

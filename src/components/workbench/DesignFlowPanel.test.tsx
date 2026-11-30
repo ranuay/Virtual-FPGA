@@ -31,6 +31,7 @@ const PINS = {
   CF: ['T11'],
   CG: ['L18'],
   DP: ['H15'],
+  LED: ['H17', 'K15', 'J13', 'N14', 'R18', 'V17', 'U17', 'U16', 'V16'],
 };
 
 const render = (flow: FlowWire | undefined, busy = false, onPin: (port: string, boardPort: string | undefined) => void = () => {}): string =>
@@ -160,6 +161,24 @@ describe('DesignFlowPanel', () => {
       />,
     );
     expect(bare).toContain('<code>—</code>');
+  });
+
+  it('names the package pin of a pin that is one bit, or a range of bits, of a board port', () => {
+    // The 8-bit adder's `cout` is pinned to `LED[8]`; the range `LED[8:6]` is three bits of
+    // the same port. Both are a board port the pin table only knows bit by bit.
+    const html = render(
+      flowOf(
+        { synthesis: 'done', ioPlanning: 'done' },
+        {
+          ports: [
+            { name: 'cout', direction: 'out', width: 1, pin: 'LED[8]' },
+            { name: 'top', direction: 'out', width: 3, pin: 'LED[8:6]' },
+          ],
+        },
+      ),
+    );
+    expect(html).toContain('<code>V16</code>');
+    expect(html).toContain('<code>U17…V16</code>');
   });
 
   it('names the board stage, so a stale board is visible without reading the log', () => {

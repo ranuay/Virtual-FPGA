@@ -273,6 +273,14 @@
   cursor: pointer;
 }
 
+/* The lab's one board: the name is text where a select would be. */
+.wb-project__board-only {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  margin: 0;
+}
+
 .wb-project__textarea {
   display: block;
   min-height: 34px;

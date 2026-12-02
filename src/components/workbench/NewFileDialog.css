@@ -57,20 +57,6 @@
   color: var(--wb-danger-dark);
 }
 
-.wb-newfile__languages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-
-.wb-newfile__languages > legend {
-  float: left;
-  width: 100%;
-}
-
 .wb-newfile__radio {
   display: flex;
   align-items: center;

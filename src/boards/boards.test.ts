@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Rune Langøy
 
 import { describe, expect, it } from 'vitest';
-import { BUILT_IN_BOARDS, BUILT_IN_CATALOG, builtInBoard, DEFAULT_BOARD, mergeCatalog } from './boardCatalog';
+import { BUILT_IN_BOARDS, BUILT_IN_CATALOG, builtInBoard, DEFAULT_BOARD, mergeCatalog, offeredBoards } from './boardCatalog';
 import { canUndo, undoneRenames, viewsAfterUndo, type BoardChangeRecord } from './boardChangeUndo';
 import { encodeV1BoardFrame } from './boardFrame';
 import { foreignBoardNames } from './boardMatch';
@@ -184,19 +184,35 @@ describe('viewsAfterUndo', () => {
   });
 });
 
+describe('the boards a list offers', () => {
+  it('is the lab board alone, whatever the catalog holds', () => {
+    expect(offeredBoards(BUILT_IN_CATALOG, 'nexys-a7').boards.map((b) => b.id)).toEqual(['nexys-a7']);
+    expect(offeredBoards(BUILT_IN_CATALOG, 'default').boards.map((b) => b.id)).toEqual(['default', 'nexys-a7']);
+  });
+
+  it('keeps an old project\'s own board beside the lab one, so it still opens and can be moved', () => {
+    expect(offeredBoards(BUILT_IN_CATALOG, 'de1-soc').boards.map((b) => b.id)).toEqual(['de1-soc', 'nexys-a7']);
+  });
+
+  it('keeps a catalog that holds neither, rather than emptying it', () => {
+    const userOnly = { boards: [COURSE], warnings: [] };
+    expect(offeredBoards(userOnly, 'gone').boards.map((b) => b.id)).toEqual(['course']);
+  });
+});
+
 describe('the preferred board', () => {
-  it('is Default when nothing is stored, or garbage', () => {
-    expect(parsePreferredBoard(null)).toBe('default');
-    expect(parsePreferredBoard('{not json')).toBe('default');
-    expect(parsePreferredBoard('42')).toBe('default');
+  it('is the lab board when nothing is stored, or garbage', () => {
+    expect(parsePreferredBoard(null)).toBe('nexys-a7');
+    expect(parsePreferredBoard('{not json')).toBe('nexys-a7');
+    expect(parsePreferredBoard('42')).toBe('nexys-a7');
   });
 
   it('is the stored id', () => {
     expect(parsePreferredBoard('"de1-soc"')).toBe('de1-soc');
   });
 
-  it('falls back to Default for an id that is not installed', () => {
-    expect(preferredBoardIn(BUILT_IN_CATALOG, 'de0-nano')).toBe('default');
+  it('falls back to the lab board for an id that is not installed', () => {
+    expect(preferredBoardIn(BUILT_IN_CATALOG, 'de0-nano')).toBe('nexys-a7');
     expect(preferredBoardIn(BUILT_IN_CATALOG, 'de1-soc')).toBe('de1-soc');
   });
 });

@@ -45,7 +45,7 @@ export default function Page() {
 The barrel (`index.ts`) exports `Workbench`, `Header`, `AboutDialog`,
 `SettingsDialog`, `HelpDialog`, `FileExplorer`, `ExamplesPane`, `CodeEditor`,
 `SimulationCard`, `SimToggle`, `ConsoleOutput` and their prop types, plus `REPO_URL`,
-`ISSUES_URL`, `EXAMPLES`, `copyExample`, `filterExamples`, `Example`, `ExampleLanguage`,
+`ISSUES_URL`, `EXAMPLES`, `copyExample`, `filterExamples`, `Example`,
 `EXAMPLE_FILES`, `STARTER_FILES`, `DEFAULT_SHOWN_FILE`, `TOP_LEVEL_ENTITY`, `VhdlFile`,
 `EditorTab`, `SimStatus`, `ConsoleLine`, `tokenizeVhdlLine`,
 `Token` and `TokenType`.
@@ -202,10 +202,10 @@ state, so at most one is open.
   the **"ABSOLUTELY NO WARRANTY — use it at your own risk"** notice. It has
   no header button; `<Workbench>` opens it when `ABOUT_EVENT` is dispatched on
   `window` (the desktop app's native Help › About), and listens for it.
-- **Settings** — *Languages* (VHDL and Verilog, each ticked on its own; the Examples
-  pane opens with these ticked and never changes them: `languagePrefs.ts`) and
-  *Editor › Testbench split view* (`editorSplit.ts`), both in localStorage, which
-  the desktop app keeps between launches too. With a host bridge present it also
+- **Settings** — *Editor › Testbench split view* (`editorSplit.ts`), kept in
+  localStorage, which the desktop app keeps between launches too. There is no language
+  preference: the lab writes VHDL, so the Examples pane has no language filter. With a
+  host bridge present it also
   has "Keep my project between sessions" (applies after restart; see
   [`desktop.ts`](#desktopts)). It also invites users to file suggestions and bug reports
   as GitHub issues: "Report a bug" and "Suggest an improvement" open
@@ -588,11 +588,11 @@ and `system`.
 detecting a press as a falling edge of the key sampled on `CLOCK_50`.
 `upDownCounter7Seg` is the Bab 5 up/down counter: KEY0 counts up and KEY1 down,
 the digit wraps 0..9 and is shown on HEX0_N, and `CLOCK_500Hz` debounces the keys by
-sampling them at 2 ms. `bcd7Seg` is the Bab 5 decoder: `SW(3 downto 0)` as one digit
-on HEX0_N, blank for 10..15. Both wrap `to_segments`, the segment table that
 `keyCounter7Seg` shares. `STARTER_FILES` is what a first start shows in the tree:
-only `DE1_SoC.vhdl` and `DE1_SoC.v`. The rest are offered by the Examples pane
-(`examples.ts`, below). The files are copies of `tests/fixtures/{vhdl,verilog}/`, and
+only `DE1_SoC.vhdl`. The rest are offered by the Examples pane (`examples.ts`, below),
+in VHDL: the lab writes VHDL (PRD.md § 1.5), so the Verilog twins are kept only for
+projects opened from disk and as the fixture corpus of the editor and the tokenizer,
+never offered. The files are copies of `tests/fixtures/{vhdl,verilog}/`, and
 `files.fixtures.test.ts` fails if either side drifts. `blinkTest.vhdl` and
 `keyCouter2Led.vhdl` are both standalone examples (their own
 `blinkTest`/`counter8` entities, not wired into `DE1_SoC.vhdl`) — mark
@@ -616,12 +616,10 @@ compiles and runs under GHDL (`--std=08`) or Icarus Verilog.
 ### `examples.ts` and `ExamplesPane`
 
 The **Examples** pill beside the Files panel's title toggles `ExamplesPane`, which
-covers the editor ("Available Examples": a search box, VHDL and Verilog checkboxes
-(both ticked at first) choosing which languages' cards show, and one card per example and
-language, with a VHDL/Verilog badge and a teal dot for a design, purple for a
-testbench). `EXAMPLES` names each card's `EXAMPLE_FILES` ids, the opened file first;
-the AND gate testbench brings `and_gate` along so it runs. `copyExample` (pure,
-tested) copies them into the project under fresh `file-N` ids, but never a file
+covers the editor ("Available Examples": a search box, one card per example, with a
+teal dot for a design, purple for a testbench). VHDL only, as the lab is. `EXAMPLES` names
+each card's `EXAMPLE_FILES` ids, the opened file first;
+`copyExample` (pure, tested) copies them into the project under fresh `file-N` ids, but never a file
 whose name the project already has (ignoring case): that one is kept as it is and
 opened instead, so a student's edits are never overwritten. The opened file also
 becomes the Top File, so Start runs it, unless a simulation is running (the top

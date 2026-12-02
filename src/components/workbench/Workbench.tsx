@@ -11,7 +11,7 @@ import {
   type CSSProperties,
   type MutableRefObject,
 } from 'react';
-import { BUILT_IN_CATALOG, DEFAULT_BOARD, findBoard } from '../../boards/boardCatalog';
+import { BUILT_IN_CATALOG, DEFAULT_BOARD, findBoard, offeredBoards } from '../../boards/boardCatalog';
 import { foreignBoardNames } from '../../boards/boardMatch';
 import { boardDesignPortNames } from '../../boards/boardPorts';
 import { encodeStim, type BoardInputs } from '../../boards/boardShape';
@@ -38,13 +38,12 @@ import { Header } from './Header';
 import { GitHubSplitButton } from './GitHubSplitButton';
 import { AboutDialog } from './AboutDialog';
 import { SettingsDialog } from './SettingsDialog';
-import { loadPreferredLanguages, savePreferredLanguages, type PreferredLanguages } from './languagePrefs';
 import { HelpDialog } from './HelpDialog';
 import { NewFileDialog, type NewProjectChoice } from './NewFileDialog';
 import { RemoveFilesDialog } from './RemoveFilesDialog';
 
 import { RefusedFilesDialog } from './RefusedFilesDialog';
-import { baseName, newFileContent, testbenchContent, type NewFileLanguage } from './newFile';
+import { baseName, newFileContent, testbenchContent } from './newFile';
 import { ABOUT_EVENT } from './project';
 import { FileExplorer } from './FileExplorer';
 import { ExamplesPane } from './ExamplesPane';
@@ -61,7 +60,7 @@ import { DesignFlowPanel } from './DesignFlowPanel';
 import { invalidateForNewTop, unmetPrerequisites, type FlowStep, type FlowWire } from './designFlow';
 import { ConsoleOutput, type ConsoleLine, type ConsoleLink } from './ConsoleOutput';
 import { appendCapped } from './consoleLines';
-import { UPLOAD_ACCEPT, folderAfterRename, folderForUpload, topAfterDelete } from './fileKinds';
+import { UPLOAD_ACCEPT, folderAfterRename, folderForUpload, languageOfName, topAfterDelete } from './fileKinds';
 import { fileNameRefusal, incomingFileRefusals, UNREADABLE_ZIP_REASON, type RefusedFile } from './fileNameRules';
 import { filesInZip, isZipName, projectFileInZip, zipPathOf, type ZipMember } from './zipUpload';
 import { DEFAULT_SHOWN_FILE, TOP_LEVEL_ENTITY, type VhdlFile } from './files';
@@ -384,12 +383,8 @@ export function Workbench() {
   // Folders the last save emptied, offered for removal on the project settings (D13), and the disk they are on.
   const [emptiedFolders, setEmptiedFolders] = useState<readonly string[]>([]);
   const savedDiskRef = useRef<SaveDisk | null>(null);
-  // Settings › Languages: what the Examples pane opens with (languagePrefs.ts).
-  const [preferredLanguages, setPreferredLanguages] = useState(loadPreferredLanguages);
-  const handlePreferredLanguagesChange = (languages: PreferredLanguages) => {
-    setPreferredLanguages(languages);
-    savePreferredLanguages(languages);
-  };
+  // The boards a list offers: the lab's, plus the open project's when it is another (an old project keeps its board).
+  const offered = offeredBoards(catalog, project.board);
   useEffect(() => {
     const openAbout = () => setDialog('about');
     window.addEventListener(ABOUT_EVENT, openAbout);
@@ -799,11 +794,10 @@ export function Workbench() {
   });
 
   // A board of another shape has no examples: the Examples pane offers its generated
-  // starter top instead (docs/board_io_v2_spec.md § 5.4), in the first language ticked.
+  // starter top instead (docs/board_io_v2_spec.md § 5.4).
   const handleNewStarterFile = () => {
-    const language = preferredLanguages.has('vhdl') ? 'vhdl' : 'verilog';
-    const name = starterTopFileName(activeBoard, language, { takenNames: files.map((f) => f.name) });
-    addFile(name, generateBoardTop(activeBoard, language, baseName(name)), folderForUpload(name) ?? 'vhdl');
+    const name = starterTopFileName(activeBoard, 'vhdl', { takenNames: files.map((f) => f.name) });
+    addFile(name, generateBoardTop(activeBoard, 'vhdl', baseName(name)), folderForUpload(name) ?? 'vhdl');
     appendLog(`Added ${name}: a starter top file for the ${activeBoard.name} board.`, 'success');
   };
 
@@ -812,13 +806,14 @@ export function Workbench() {
   const handleNewFile = () => setDialog('newFile');
 
   const suggestedNewFileName = `untitled${files.filter((f) => f.name.startsWith('untitled')).length + 1}`;
-
-  const handleCreateFile = (name: string, language: NewFileLanguage, board: string) => {
+  const handleCreateFile = (name: string, board: string) => {
     setDialog(null);
     const design = newTestbenchFor === null ? undefined : files.find((f) => f.id === newTestbenchFor);
     setNewTestbenchFor(null);
     const dut = design && tb.fileAnalysis(design.id)?.units[0]?.name;
-    const content = design ? testbenchContent(name, language, dut ?? baseName(design.name)) : newDesignContent(name, language, findBoard(catalog, board).board);
+    // A testbench is written in its design's language, so an opened Verilog project still pairs (§ 4.6).
+    const language = design === undefined ? 'vhdl' : languageOfName(design.name) ?? 'vhdl';
+    const content = design ? testbenchContent(name, language, dut ?? baseName(design.name)) : newDesignContent(name, findBoard(catalog, board).board);
     // folderForUpload keeps the upload rules: .v to verilog/, VHDL to vhdl/.
     const id = addFile(name, content, folderForUpload(name) ?? 'vhdl');
     // Paired by override, so the new file opens in the TB pane beside its design (§ 4.6).
@@ -826,8 +821,8 @@ export function Workbench() {
   };
 
   /** A new design with the ports of `board` (chosen in New File); one whose name clashes with a port keeps the Default names, and says why. */
-  const newDesignContent = (name: string, language: NewFileLanguage, board: BoardDefinition): string => {
-    const template = newFileContent(name, language, board);
+  const newDesignContent = (name: string, board: BoardDefinition): string => {
+    const template = newFileContent(name, 'vhdl', board);
     if (template.untranslated) appendLog(untranslatedLog(name, board, template.untranslated), 'error');
     return template.text;
   };
@@ -1434,13 +1429,13 @@ export function Workbench() {
     else setProjectToCreate(choice);
   };
 
-  /** A new project's top file: the chosen board's generated top, named after the project, in the language chosen. */
-  const boardTopFile = ({ name: projectName, board, language }: NewProjectChoice, takenNames: readonly string[]): VhdlFile => {
+  /** A new project's top file: the chosen board's generated top, named after the project. */
+  const boardTopFile = ({ name: projectName, board }: NewProjectChoice, takenNames: readonly string[]): VhdlFile => {
     const definition = findBoard(catalog, board).board;
-    const name = starterTopFileName(definition, language, { takenNames, projectName });
+    const name = starterTopFileName(definition, 'vhdl', { takenNames, projectName });
     const content = definition.origin === 'user'
-      ? newFileContent(name, language, definition).text
-      : generateBoardTop(definition, language, baseName(name));
+      ? newFileContent(name, 'vhdl', definition).text
+      : generateBoardTop(definition, 'vhdl', baseName(name));
     return { id: nextFileId(), name, folder: folderForUpload(name) ?? 'vhdl', content };
   };
 
@@ -1920,7 +1915,7 @@ export function Workbench() {
       <SettingsDialog
         open={dialog === 'settings'}
         onClose={() => setDialog(null)}
-        boards={catalog}
+        boards={offered}
         boardId={project.board}
         boardLayout={boardLayout}
         onBoardLayoutChange={changeBoardLayout}
@@ -1931,8 +1926,6 @@ export function Workbench() {
           setOverlay('boardSettings');
         }}
         boardLocked={boardLocked}
-        preferredLanguages={preferredLanguages}
-        onPreferredLanguagesChange={handlePreferredLanguagesChange}
         splitPreference={tb.split.prefs.preference}
         onSplitPreferenceChange={tb.split.setPreference}
         recordWaves={waveView.waveform.recording}
@@ -1980,14 +1973,13 @@ export function Workbench() {
       {dialog === 'newFile' && (
         <NewFileDialog
           suggestedName={testbenchDesign ? `${baseName(testbenchDesign.name)}_tb` : suggestedNewFileName}
-          initialLanguage={testbenchDesign?.folder === 'verilog' ? 'verilog' : 'vhdl'}
           subtitle={testbenchDesign ? `A testbench for ${testbenchDesign.name}` : undefined}
           kind={testbenchDesign ? 'testbench' : 'design'}
           existingNames={files.map((f) => f.name)}
           onCreate={handleCreateFile}
           onCreateProject={testbenchDesign ? undefined : handleCreateProject}
           openProjectName={project.name}
-          boards={testbenchDesign ? undefined : catalog}
+          boards={testbenchDesign ? undefined : offered}
           initialBoard={activeBoard.id}
           onClose={() => {
             setDialog(null);
@@ -1999,8 +1991,8 @@ export function Workbench() {
         <RemoveFilesDialog
           projectName={projectToCreate.name}
           fileNames={fileNames}
-          keepFileName={starterTopFileName(findBoard(catalog, project.board).board, projectToCreate.language, { takenNames: fileNames, projectName: projectToCreate.name })}
-          removeFileName={starterTopFileName(findBoard(catalog, projectToCreate.board).board, projectToCreate.language, { projectName: projectToCreate.name })}
+          keepFileName={starterTopFileName(findBoard(catalog, project.board).board, 'vhdl', { takenNames: fileNames, projectName: projectToCreate.name })}
+          removeFileName={starterTopFileName(findBoard(catalog, projectToCreate.board).board, 'vhdl', { projectName: projectToCreate.name })}
           onKeep={() => keepFilesInNewProject(projectToCreate)}
           onRemove={() => removeFilesForNewProject(projectToCreate)}
           onCancel={() => setProjectToCreate(null)}
@@ -2168,7 +2160,7 @@ export function Workbench() {
                 unsaved={projectUnsaved}
                 busy={projectBusy}
                 onDetailsChange={(details) => setProject((p) => withDetails(p, details))}
-                boards={catalog}
+                boards={offered}
                 onBoardChange={(id) => boardChange.requestBoardChange(id)}
                 boardLocked={boardLocked}
                 onChooseBoard={() => setDialog('settings')}
@@ -2232,7 +2224,6 @@ export function Workbench() {
             )}
             {overlay === 'examples' && (
             <ExamplesPane
-              initialLanguages={preferredLanguages}
               onOpen={handleOpenExample}
               onClose={() => setOverlay(null)}
               board={activeBoard}

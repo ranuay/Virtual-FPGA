@@ -8,18 +8,12 @@ import { isDefaultShape } from '../../boards/shapeChange';
 import type { BoardDefinition } from '../../boards/types';
 import { BoardResourceLinks } from './BoardResourceLinks';
 import { BOARD_TEXT, examplesNotice, ownExamplesNotice } from './boardText';
-import { EXAMPLE_LANGUAGES, LANGUAGE_LABEL, examplesFor, filterExamples, hasExamples as boardHasExamples, type Example, type ExampleLanguage } from './examples';
+import { examplesFor, filterExamples, hasExamples as boardHasExamples, type Example } from './examples';
 import { BookIcon, CloseIcon, FolderOpenIcon, InfoIcon, SearchIcon } from './icons';
-import type { PreferredLanguages } from './languagePrefs';
 import { ScrollArea } from './ScrollArea';
 import './ExamplesPane.css';
 
 export interface ExamplesPaneProps {
-  /**
-   * The languages ticked when the pane opens: Settings › Languages. Ticking here
-   * changes this visit's list only, never the setting.
-   */
-  initialLanguages: PreferredLanguages;
   /** Copy the example's files into the project and open the first one. */
   onOpen: (example: Example) => void;
   onClose: () => void;
@@ -34,11 +28,10 @@ export interface ExamplesPaneProps {
  * mounted underneath, so its scroll position and undo history survive). Each card copies
  * its example into the Files panel; the built-in files are never edited.
  */
-export function ExamplesPane({ initialLanguages, onOpen, onClose, board, onNewStarterFile }: ExamplesPaneProps) {
+export function ExamplesPane({ onOpen, onClose, board, onNewStarterFile }: ExamplesPaneProps) {
   const [query, setQuery] = useState('');
-  const [languages, setLanguages] = useState<ReadonlySet<ExampleLanguage>>(initialLanguages);
   const searchRef = useRef<HTMLInputElement>(null);
-  const shown = filterExamples(examplesFor(board), query, languages, board);
+  const shown = filterExamples(examplesFor(board), query, board);
   // The examples are written for the Default shape and for the boards with files of their own; any other board gets a notice instead (§ 5.4).
   const hasExamples = boardHasExamples(board);
 
@@ -85,12 +78,10 @@ export function ExamplesPane({ initialLanguages, onOpen, onClose, board, onNewSt
             </label>
           )}
 
-          {hasExamples && <LanguageFilter languages={languages} onChange={setLanguages} />}
-
           {!hasExamples ? (
             <OtherShapeNotice board={board} onNewStarterFile={onNewStarterFile} />
           ) : shown.length === 0 ? (
-            <p className="wb-examples__empty">{emptyMessage(languages, query)}</p>
+            <p className="wb-examples__empty">{emptyMessage(query)}</p>
           ) : (
             <ul className="wb-examples__grid">
               {shown.map((example) => (
@@ -127,35 +118,8 @@ function OtherShapeNotice({ board, onNewStarterFile }: { board: BoardDefinition;
 }
 
 /** What the pane says when no card is left to show. */
-function emptyMessage(languages: ReadonlySet<ExampleLanguage>, query: string): string {
-  return languages.size === 0 ? 'Tick VHDL or Verilog to see the examples.' : `No examples match “${query.trim()}”.`;
-}
-
-interface LanguageFilterProps {
-  languages: ReadonlySet<ExampleLanguage>;
-  onChange: (languages: ReadonlySet<ExampleLanguage>) => void;
-}
-
-/** "Show [x] VHDL [x] Verilog": which languages' cards are listed. */
-function LanguageFilter({ languages, onChange }: LanguageFilterProps) {
-  const toggle = (language: ExampleLanguage) => {
-    const next = new Set(languages);
-    if (next.has(language)) next.delete(language);
-    else next.add(language);
-    onChange(next);
-  };
-
-  return (
-    <fieldset className="wb-examples__languages">
-      <legend className="wb-examples__languages-legend">Show</legend>
-      {EXAMPLE_LANGUAGES.map((language) => (
-        <label key={language} className={cx('wb-examples__language', `is-${language}`)}>
-          <input type="checkbox" checked={languages.has(language)} onChange={() => toggle(language)} />
-          {LANGUAGE_LABEL[language]}
-        </label>
-      ))}
-    </fieldset>
-  );
+function emptyMessage(query: string): string {
+  return `No examples match “${query.trim()}”.`;
 }
 
 interface ExampleCardProps {
@@ -163,9 +127,8 @@ interface ExampleCardProps {
   onOpen: (example: Example) => void;
 }
 
-/** One example: its role dot, title, description, language badge and Open button. */
+/** One example: its role dot, title, description and Open button. */
 function ExampleCard({ example, onOpen }: ExampleCardProps) {
-  const language = LANGUAGE_LABEL[example.language];
   return (
     <li className="wb-examples__card">
       <h3 className="wb-examples__card-title">
@@ -173,12 +136,11 @@ function ExampleCard({ example, onOpen }: ExampleCardProps) {
         {example.title}
       </h3>
       <p className="wb-examples__card-text">{example.description}</p>
-      <span className={cx('wb-examples__badge', `is-${example.language}`)}>{language}</span>
       <button
         type="button"
         className="wb-examples__open"
         onClick={() => onOpen(example)}
-        aria-label={`Open ${example.title} (${language})`}
+        aria-label={`Open ${example.title}`}
       >
         <FolderOpenIcon aria-hidden="true" />
         Open

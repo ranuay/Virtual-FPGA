@@ -289,9 +289,9 @@ describe('the Default project: the workspace when no other project is open', () 
     expect(p.description).toBe('');
   });
 
-  it('describes the start-up files DE1_SoC.vhdl and DE1_SoC.v', () => {
+  it('describes the VHDL start-up file, and leaves a file it does not start with blank', () => {
     const rows = projectEntries(defaultProject(files, 'default'), files.map((f) => f.name));
-    expect(rows.map((row) => row.description)).toEqual(['Displays the switch states on the LEDs', 'Displays the switch states on the LEDs']);
+    expect(rows.map((row) => row.description)).toEqual(['Displays the switch states on the LEDs', '']);
   });
 
   it('keeps the descriptions of a project just closed', () => {

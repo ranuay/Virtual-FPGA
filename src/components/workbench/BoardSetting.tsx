@@ -34,7 +34,10 @@ export function BoardSetting({ boards, boardId, locked, onChange, onViewSettings
   return (
     <fieldset className="wb-settings__group">
       <legend className="wb-settings__heading">{BOARD_TEXT.settingTitle}</legend>
-      <FlatSelect value={boardId} options={options} label={BOARD_TEXT.settingTitle} labelOf={labelOf} className="wb-board-select" disabled={locked} onChange={onChange} />
+      {/* The lab has one board (PRD.md § 1.5): nothing to choose, and the line below names it. */}
+      {options.length > 1 && (
+        <FlatSelect value={boardId} options={options} label={BOARD_TEXT.settingTitle} labelOf={labelOf} className="wb-board-select" disabled={locked} onChange={onChange} />
+      )}
       <p className="wb-board-setting__info">
         {installed ? (
           <>

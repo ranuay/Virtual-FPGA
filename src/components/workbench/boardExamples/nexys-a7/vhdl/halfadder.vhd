@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-2.0-only
--- Copyright (C) 2026 Rune Langøy
+-- Copyright (C) 2026 Ziddan Yanuar
 --
 -- Bab 7, level 1 - the smallest component of the ALU: two bits in, sum and carry out.
 -- Verbatim from the handout (fpga.acsl.my.id), so a student comparing the two sees the

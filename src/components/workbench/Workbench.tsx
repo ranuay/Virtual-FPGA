@@ -24,6 +24,8 @@ import { UpdateBell } from './UpdateBell';
 import { BoardFit } from './BoardFit';
 import { loadPreferredBoard, preferredBoardIn } from '../../boards/preferredBoard';
 import { BoardIoPanel } from './BoardIoPanel';
+import { BoardCanvas } from './boardCanvas/BoardCanvas';
+import { boardArtFor } from '../../boards/boardArt';
 import { useBoardIo } from './useBoardIo';
 import { generateBoardTop, starterTopFileName } from '../../boards/boardTop';
 import { BoardChangeDialog } from './BoardChangeDialog';
@@ -2255,31 +2257,35 @@ export function Workbench() {
             className="wb-right"
             bodyClassName="wb-right__content"
           >
-            <BoardFit single={isSingle} collapsed={collapsed.board} paneWidth={layout.boardWidth}
-              onResize={(width) => layout.resizeOpenPane('board', width)}
-              contentKey={overlay === 'boardSettings' && boardPreview ? boardPreview : activeBoard}>
-              {overlay === 'boardSettings' && boardPreview ? <BoardDraftIo preview={boardPreview} layout={boardLayout} panelOrder={project.displaySettings?.panelOrder} buttonBounce={activeBounce} /> : <BoardIoPanel
-                board={activeBoard}
-                key={projectGeneration}
-                displaySettings={project.displaySettings}
-                onDisplayVisibilityChange={(settings) => setProject((current) => ({ ...current, displaySettings: { ...current.displaySettings, sevenSegment: settings } }))}
-                onDisplaySettingsChange={(kind, settings) => setProject((current) => ({ ...current, displaySettings: {
-                  leds: defaultIoDisplaySettings(activeBoard.ports.leds.count),
-                  switches: defaultIoDisplaySettings(activeBoard.ports.switches.count),
-                  ...current.displaySettings, [kind]: settings,
-                } }))}
-                layout={boardLayout}
-                outputs={boardIo.outputs}
-                inputs={boardIo.inputs}
-                onInputsChange={handleBoardInputsChange}
-                buttonBounce={activeBounce}
-                onButtonBounceChange={bouncyOption.enabled
-                  ? (bounce) => setProject((current) => ({ ...current, displaySettings: { ...current.displaySettings, pushbuttons: { bounce } } }))
-                  : undefined}
-                panelOrder={project.displaySettings?.panelOrder}
-                onPanelOrderChange={(panelOrder) => setProject((current) => ({ ...current, displaySettings: withPanelOrder(current.displaySettings, panelOrder) }))}
-              />}
-            </BoardFit>
+            {boardArtFor(activeBoard.id) === undefined || overlay === 'boardSettings' ? (
+              <BoardFit single={isSingle} collapsed={collapsed.board} paneWidth={layout.boardWidth}
+                onResize={(width) => layout.resizeOpenPane('board', width)}
+                contentKey={overlay === 'boardSettings' && boardPreview ? boardPreview : activeBoard}>
+                {overlay === 'boardSettings' && boardPreview ? <BoardDraftIo preview={boardPreview} layout={boardLayout} panelOrder={project.displaySettings?.panelOrder} buttonBounce={activeBounce} /> : <BoardIoPanel
+                  board={activeBoard}
+                  key={projectGeneration}
+                  displaySettings={project.displaySettings}
+                  onDisplayVisibilityChange={(settings) => setProject((current) => ({ ...current, displaySettings: { ...current.displaySettings, sevenSegment: settings } }))}
+                  onDisplaySettingsChange={(kind, settings) => setProject((current) => ({ ...current, displaySettings: {
+                    leds: defaultIoDisplaySettings(activeBoard.ports.leds.count),
+                    switches: defaultIoDisplaySettings(activeBoard.ports.switches.count),
+                    ...current.displaySettings, [kind]: settings,
+                  } }))}
+                  layout={boardLayout}
+                  outputs={boardIo.outputs}
+                  inputs={boardIo.inputs}
+                  onInputsChange={handleBoardInputsChange}
+                  buttonBounce={activeBounce}
+                  onButtonBounceChange={bouncyOption.enabled
+                    ? (bounce) => setProject((current) => ({ ...current, displaySettings: { ...current.displaySettings, pushbuttons: { bounce } } }))
+                    : undefined}
+                  panelOrder={project.displaySettings?.panelOrder}
+                  onPanelOrderChange={(panelOrder) => setProject((current) => ({ ...current, displaySettings: withPanelOrder(current.displaySettings, panelOrder) }))}
+                />}
+              </BoardFit>
+            ) : (
+              <BoardCanvas board={activeBoard} outputs={boardIo.outputs} inputs={boardIo.inputs} onInputsChange={handleBoardInputsChange} />
+            )}
           </SidePanel>
         </div>
 

@@ -1,0 +1,217 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+/* Copyright (C) 2026 Ziddan Yanuar */
+
+/* The board drawn as its PCB (PRD.md § 4.7). Fixed colours: a green PCB, silver
+   parts and red segments are the hardware, not the workbench's theme. Chrome the
+   user interacts with (the zoom tools, focus rings) follows the workbench. */
+
+.pb-canvas {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  container-type: inline-size;
+}
+
+.pb-canvas__tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.pb-canvas__tool {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--wb-border, #dee2e6);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--wb-text, #202942);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pb-canvas__tool:hover {
+  background: var(--wb-hover, #f2f4f6);
+}
+
+.pb-canvas__tool:focus-visible {
+  outline: 2px solid var(--wb-accent, #047857);
+  outline-offset: 1px;
+}
+
+.pb-canvas__zoom {
+  margin-left: auto;
+  color: var(--wb-text-muted, #5f6b7a);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fit keeps the whole board in the pane: the drawing fills the frame's box and the
+   SVG letterboxes itself inside it, so the switches along the bottom edge are never
+   scrolled out of view. Zooming widens the drawing past the frame and it scrolls. */
+.pb-canvas__frame {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.pb-canvas__scale {
+  height: 100%;
+  margin: 0 auto;
+}
+
+.pb-canvas__scale.is-zoomed {
+  height: auto;
+}
+
+.pb-canvas__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pb-canvas__scale.is-zoomed .pb-canvas__svg {
+  height: auto;
+}
+
+.pb-canvas__silk {
+  fill: #eef3f4;
+  font-family: ui-monospace, 'Cascadia Mono', Menlo, monospace;
+  letter-spacing: 0.06em;
+}
+
+.pb-canvas__label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pb-canvas__hole {
+  fill: #c9ccd1;
+  stroke: #7b8088;
+  stroke-width: 2;
+}
+
+.pb-canvas__pad {
+  fill: #d7b45a;
+}
+
+/* The switch: a dark housing with the knob at the top when the bit is 1. */
+.pb-canvas__switch {
+  fill: #23272b;
+  stroke: #0b0f12;
+  stroke-width: 2;
+}
+
+.pb-canvas__knob {
+  fill: #e6e9ec;
+  stroke: #9aa0a6;
+  stroke-width: 1;
+  transition: y 90ms ease;
+}
+
+.pb-canvas__led {
+  fill: #43171a;
+  stroke: #22090b;
+  stroke-width: 1.5;
+}
+
+.pb-canvas__led.is-lit {
+  fill: #ff4d3d;
+  filter: drop-shadow(0 0 4px rgba(255, 77, 61, 0.9));
+}
+
+.pb-canvas__seg {
+  fill: #2a1210;
+}
+
+.pb-canvas__seg.is-lit {
+  fill: #ff453a;
+}
+
+.pb-canvas__key {
+  fill: #e8ebee;
+  stroke: #7b8088;
+  stroke-width: 2;
+}
+
+.pb-canvas__key.is-down {
+  fill: #a7adb5;
+}
+
+.pb-canvas__part--reset .pb-canvas__key {
+  fill: #d13b30;
+  stroke: #7d1b13;
+}
+
+.pb-canvas__part--reset .pb-canvas__key.is-down {
+  fill: #a92318;
+}
+
+.pb-canvas__part {
+  cursor: pointer;
+  outline: none;
+}
+
+.pb-canvas__part:focus-visible .pb-canvas__switch,
+.pb-canvas__part:focus-visible .pb-canvas__key {
+  stroke: var(--wb-accent-mint, #2eca8b);
+  stroke-width: 3;
+}
+
+/* A drawn switch is 19 of the artwork's 900 units: at any fit a workbench pane gives
+   it is a few pixels wide, so the inputs are repeated as chips of at least 44 px
+   (PRD.md § 4.7). The drawing keeps its own pointer and keyboard handling. The
+   `hidden` rule is not redundant: `display: flex` below would otherwise keep a
+   hidden chip row in the layout. */
+.pb-canvas__touch {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  flex-direction: column;
+}
+
+.pb-canvas__touch[hidden] {
+  display: none;
+}
+
+.pb-canvas__touch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pb-canvas__chip {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--wb-border, #dee2e6);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--wb-text, #202942);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pb-canvas__chip[aria-pressed='true'] {
+  border-color: var(--wb-accent, #047857);
+  background: var(--wb-accent-soft, #e6f7f0);
+  color: var(--wb-accent-dark, #065f46);
+}
+
+.pb-canvas__chip--reset[aria-pressed='true'] {
+  border-color: #a92318;
+  background: #fdeceb;
+  color: #a92318;
+}
+
+.pb-canvas__chip:focus-visible {
+  outline: 2px solid var(--wb-accent, #047857);
+  outline-offset: 1px;
+}

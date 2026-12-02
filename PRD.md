@@ -2,7 +2,7 @@
 
 # ACSL Virtual FPGA Lab
 
-**Project Type:** Web-based FPGA Lab Simulator dengan Vivado-style Design Flow dan Virtual Nexys A7 **Project Status:** Initial Development **Version:** 1.2.0 **Reference Project:** [HDLBoard](https://github.com/rlangoy/HDLBoard) (kandidat fondasi, lihat 2.2) **Documentation Reference:** [fpga.acsl.my.id](http://fpga.acsl.my.id) **Target Hardware:** Digilent Nexys A7 (A7-50T/A7-100T, sesuai lab) **Primary Language:** VHDL **Simulation Engines:** GHDL
+**Project Type:** Web-based FPGA Lab Simulator dengan Vivado-style Design Flow dan Virtual Nexys A7 **Project Status:** Initial Development **Version:** 1.3.0 **Reference Project:** [HDLBoard](https://github.com/rlangoy/HDLBoard) (kandidat fondasi, lihat 2.2) **Documentation Reference:** [fpga.acsl.my.id](http://fpga.acsl.my.id) **Target Hardware:** Digilent Nexys A7 (A7-50T/A7-100T, sesuai lab) **Primary Language:** VHDL **Simulation Engines:** GHDL
 
 > **Ruang lingkup yang dikunci (v1.2.0).** Laboratorium ACSL menulis seluruh modul
 > praktikum dalam **VHDL**, dan satu-satunya board yang dipakai adalah **Nexys A7**.
@@ -20,6 +20,15 @@
 ---
 
 # 0. Changelog
+
+## v1.3.0
+
+Perubahan utama dari v1.2.0:
+
+1. **Board digambar seperti board aslinya** (§ 4.7 baru): PCB Nexys A7 sebagai satu
+SVG dengan setiap komponen di posisi nyatanya, kontrol diklik langsung di gambar,
+fit dan zoom, kontrol diulang di layar sempit. Acuannya board emulator Silinx.
+2. **§ 11.1 dan Phase 2 diperbarui** mengikuti tampilan itu.
 
 ## v1.2.0
 
@@ -441,7 +450,58 @@ Board virtual memiliki state yang mengikuti Design Flow:
 | `stale`       | Source atau constraint berubah setelah diprogram                                | Board tetap menjalankan bitstream lama, UI menandai bahwa desain sudah berubah dan perlu di-program ulang                                                                                                          |
 
 
-Frontend tidak boleh menampilkan komponen board sebagai hidup sebelum state `programmed` pada mode Board Flow.
+Frontend tidak boleh mengeksekusi sinyal output logika user VHDL sebelum state `programmed` pada mode Board Flow (pada state `connected`, komponen hanya menampilkan indikator self-test/warming-up).
+
+## 4.7 Tampilan Board: Gambar PCB, Bukan Panel
+
+Virtual Nexys A7 tampil sebagai **gambar board fisik**, bukan empat panel abstrak
+(Switches/LEDs/Seven Segment/Buttons). Acuannya board emulator
+[Silinx](https://github.com/pmnmalo/Silinx) (`docs/user/en/emulator.md`,
+`web/js/emulator-nexys-a7.js`): satu SVG berisi PCB dan setiap komponen di posisi
+aslinya.
+
+Catatan lisensi: Silinx berlisensi AGPL-3.0-only, repositori ini GPL-2.0-only. Yang
+diambil hanya pendekatannya; SVG board digambar sendiri dari foto dan reference
+manual Digilent, tidak menyalin aset atau kode Silinx.
+
+Requirements:
+
+- **Satu gambar, posisi nyata.** PCB Nexys A7 digambar sendiri sebagai SVG — bukan
+  foto berlisensi tertutup — dengan warna PCB, nama silkscreen, dan tata letak board:
+  `SW15`–`SW0` di tepi bawah, `LD15`–`LD0` satu per satu di atas saklarnya, delapan
+  digit 7-segment (dua blok empat digit) di kiri, lima tombol
+  `BTNC/BTNU/BTNL/BTND/BTNR` menyilang di kanan, `CPU_RESET` di atasnya, FPGA di
+  tengah, header Pmod di tepi kiri dan kanan, saklar `POWER` di kiri atas.
+- **Posisi dari data board, bukan dari komponen.** Koordinat, ukuran, dan tata letak
+  tiap komponen disimpan di `src/boards/boardArt.json`, satu entri per `id` board,
+  terpisah dari kode gambar (`src/boards/boardArt.ts` yang membaca dan memberi tipe,
+  `boardCanvas/` yang menggambar). Jumlah dan polaritas tiap komponen tetap dibaca
+  dari board profile (4.2) — gambar tidak pernah menghitung ulang 16 saklar atau
+  polaritas active-low sendiri.
+- **Kontrol langsung di gambar.** Saklar diklik/diketuk untuk toggle; tombol ditekan
+  selama pointer ditahan minimal 100 ms waktu board agar debouncer mahasiswa
+  menerimanya, dan Shift+klik menahannya sampai diklik lagi. Switch dan tombol masuk
+  ke HDL sebagai input, bukan ke state UI.
+- **Output dari sinyal HDL.** LED dan 7-segment mengikuti sinyal hasil simulasi; digit
+  dimultipleks dengan persistence of vision pada laju refresh board, bukan angka yang
+  dikirim frontend (4.3).
+- **Fit dan zoom.** Fit menampilkan seluruh board di dalam bingkai panel — lebar
+  maupun tinggi — sehingga baris `SW` di tepi bawah tidak pernah tergulir keluar.
+  Zoom In / Zoom Out bekerja dalam 100%–300% dari lebar panel dan bingkainya
+  menggulir; label di samping tombol menyebut `Fit` atau persentasenya.
+- **Target sentuh selalu ada, dan bisa disembunyikan.** Chip 44 px untuk `SW15`–`SW0`,
+  lima tombol, dan `RESET` berada di bawah gambar dan tampil secara default, bukan
+  hanya di layar sempit: saklar pada gambar hanya 19 dari 900 unit artboard, jadi
+  pada fit mana pun ia beberapa piksel saja. Tombol `Hide inputs` / `Show inputs`
+  di baris alat menyembunyikan dan memunculkan kembali baris chip itu, supaya
+  gambar board bisa dilihat utuh saat dipresentasikan; gambar tetap menerima
+  pointer dan keyboard sendiri, jadi input tidak pernah hilang dari board.
+- **State tetap terbaca di gambar.** Redup saat `unconnected`, self-test saat
+  `connected`, normal saat `programmed`, penanda stale saat `stale` (4.6).
+
+Di luar lingkup v1 (tidak wajib ditiru dari Silinx): monitor VGA, oscilloscope, watch
+list sinyal internal, dan XADC. Board hanya menampilkan komponen yang dipakai
+praktikum ACSL.
 
 ---
 
@@ -856,12 +916,14 @@ Target interface:
 | ACSL Virtual FPGA     [Mode: Sim | Board]        Project / Run |
 +----------------+---------------------------------------------+
 |                |                                             |
-| Project Files  |            Virtual Nexys A7                 |
-|                |                                             |
-| source.vhdl    |       [ Switches ] [ LEDs ]                 |
-| testbench.vhdl |                                             |
-| constraints.xdc|       [ Seven Segment ]                     |
-|                |                                             |
+|                |        Virtual Nexys A7 (gambar PCB)        |
+|                |   +--------------------------------+        |
+| source.vhdl    |   | POWER   [7-seg 8 digit]  BTNU  |        |
+| testbench.vhdl |   |  FPGA           BTNL BTNC BTNR |        |
+| constraints.xdc|   |                 BTND           |        |
+|                |   |      LD15 .. LD0               |        |
+|                |   |      SW15 .. SW0               |        |
+|                |   +--------------------------------+        |
 +----------------+---------------------------------------------+
 | Flow Navigator: 1 Synthesis > 2 I/O Planning > 3 Impl >      |
 |                 4 Bitstream > 5 Hardware Manager             |
@@ -1092,6 +1154,7 @@ Tasks:
 8. Implementasikan seven segment.
 9. Implementasikan board state (4.6).
 10. Uji polaritas output.
+11. Gambar board sebagai SVG di posisi nyata (4.7), bukan panel.
 
 Acceptance Criteria:
 
@@ -1100,6 +1163,8 @@ Acceptance Criteria:
 - Seven-segment output benar.
 - Push button sesuai perilaku hardware.
 - Tidak ada mapping hardcoded yang tersebar di kode frontend.
+- Board tampil sebagai gambar PCB dengan komponen di posisi aslinya.
+- Board bisa di-fit/zoom dan switch/tombol diklik langsung di gambar.
 
 ## Phase 3: Vivado-style Design Flow
 

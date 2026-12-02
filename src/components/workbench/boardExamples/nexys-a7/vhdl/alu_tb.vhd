@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-2.0-only
--- Copyright (C) 2026 Rune Langøy
+-- Copyright (C) 2026 Ziddan Yanuar
 --
 -- Bab 7 - a testbench for the Top Module, in the handout's port list (`c` is the carry
 -- and borrow *in*, from SW6). Run this file on its own: the board flow leaves `_tb`

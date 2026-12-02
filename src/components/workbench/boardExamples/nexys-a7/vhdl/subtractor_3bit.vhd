@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-2.0-only
--- Copyright (C) 2026 Rune Langøy
+-- Copyright (C) 2026 Ziddan Yanuar
 --
 -- Bab 7, level 3 (subtraction) - three full subtractors chained by their borrow.
 -- Verbatim from the handout: `bin` carries the ALU's `c` in, `bout` leaves as `diff(3)`

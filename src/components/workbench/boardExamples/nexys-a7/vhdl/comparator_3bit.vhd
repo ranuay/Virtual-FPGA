@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-2.0-only
--- Copyright (C) 2026 Rune Langøy
+-- Copyright (C) 2026 Ziddan Yanuar
 --
 -- Bab 7, level 3 (comparison) - `less`, `equal`, `greater` from a plain `if`/`elsif` on
 -- the two vectors. Verbatim from the handout.

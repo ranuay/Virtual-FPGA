@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-2.0-only
--- Copyright (C) 2026 Rune Langøy
+-- Copyright (C) 2026 Ziddan Yanuar
 --
 -- Bab 7 - the adder grown to eight bits: eight full adders chained by their carry, one
 -- per bit, in the same `component` / `port map` shape `adder_3bit` uses. The lab's truth

@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-2.0-only
--- Copyright (C) 2026 Rune Langøy
+-- Copyright (C) 2026 Ziddan Yanuar
 --
 -- Bab 7, level 3 - three full adders chained by their carry, one per bit. Verbatim from
 -- the handout; `cin` is the ALU's `c`, which is an input on the board (SW6).

@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-2.0-only
--- Copyright (C) 2026 Rune Langøy
+-- Copyright (C) 2026 Ziddan Yanuar
 --
 -- Bab 7, level 3 (multiplication) - a 3x3 shift-and-add array from the handout's own
 -- half and full adders. Verbatim: `p` is the six-bit product.

@@ -111,6 +111,9 @@ const NEW_CODE = [
   'src/components/workbench/boardArrangement.test.ts',
   'src/components/workbench/usePanelDrag.ts',
   'src/components/dragGesture.ts',
+  // The board drawn as its PCB (PRD.md § 4.7).
+  'src/components/workbench/boardCanvas/**/*.ts',
+  'src/components/workbench/boardCanvas/**/*.tsx',
 ];
 
 const MAX_FUNCTION_LINES = 40;

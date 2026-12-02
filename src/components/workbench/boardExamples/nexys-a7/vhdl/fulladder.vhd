@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-2.0-only
--- Copyright (C) 2026 Rune Langøy
+-- Copyright (C) 2026 Ziddan Yanuar
 --
 -- Bab 7, level 2 - a full adder built from two half adders, the way the handout writes
 -- it: a `component` declaration and a `port map`, which is why `halfadder` has to be

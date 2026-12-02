@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-2.0-only
--- Copyright (C) 2026 Rune Langøy
+-- Copyright (C) 2026 Ziddan Yanuar
 --
 -- Bab 7, the Top Module - every arithmetic component of the chapter joined by
 -- `component` / `port map`, one operation chosen by `sel`. Verbatim from the handout.

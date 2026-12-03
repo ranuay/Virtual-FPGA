@@ -135,13 +135,6 @@ div.wb-settings__empty {
   padding: 0;
 }
 
-/* VHDL and Verilog side by side. */
-.wb-settings__languages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-}
-
 .wb-settings__layouts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -95,13 +95,23 @@ interface BoardSelectProps {
   onChooseBoard: () => void;
 }
 
+/** Whether the field is a choice at all: a second board, or one that is not installed (so it can be moved). */
+function showsBoardChoice(boards: BoardCatalog, boardId: string): boolean {
+  return boards.boards.length > 1 || !findBoard(boards, boardId).installed;
+}
+
 /**
- * The project's board, from the boards installed here, each described in its tooltip.
- * A board that is not installed stays selected, with a note: the id is kept when the
- * project is saved, until the student chooses another board.
+ * The project's board, from the boards offered here, each described in its tooltip. The lab
+ * has one board (PRD.md § 1.5), so a project on it shows the name and nothing to choose; an
+ * old project on another board keeps it as a second option. A board that is not installed
+ * stays selected, with a note: the id is kept when the project is saved, until the student
+ * chooses another board.
  */
 function BoardSelect({ id, boards, boardId, locked, onChange, onChooseBoard }: BoardSelectProps) {
   const installed = findBoard(boards, boardId).installed;
+  if (boards.boards.length <= 1 && installed) {
+    return <p id={id} className="wb-project__field wb-project__board-only">{findBoard(boards, boardId).board.name}</p>;
+  }
   return (
     <>
       <select id={id} className="wb-project__field wb-project__select" value={boardId} disabled={locked} onChange={(e) => onChange(e.target.value)}>
@@ -238,7 +248,7 @@ export function ProjectPage(props: ProjectPageProps) {
               </div>
               <div className="wb-project__fact">
                 <dt>
-                  <label htmlFor={`${ids}-board`}>Board</label>
+                  {showsBoardChoice(props.boards, project.board) ? <label htmlFor={`${ids}-board`}>Board</label> : <span>Board</span>}
                 </dt>
                 <dd>
                   <BoardSelect

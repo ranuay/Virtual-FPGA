@@ -10,8 +10,6 @@ import { Dialog } from './Dialog';
 import { desktopBridge } from './desktop';
 import { GearIcon } from './icons';
 import type { SplitPreference } from './editorView';
-import { EXAMPLE_LANGUAGES, LANGUAGE_LABEL, type ExampleLanguage } from './examples';
-import type { PreferredLanguages } from './languagePrefs';
 import { APP_NAME, ISSUES_URL } from './project';
 import { TEXT } from './testbenchText';
 import './SettingsDialog.css';
@@ -28,9 +26,6 @@ export interface SettingsDialogProps {
   onViewBoardSettings?: () => void;
   /** Loading or saving the project, or compiling: the board cannot change just now. */
   boardLocked: boolean;
-  /** Languages: the Examples pane opens with these ticked (languagePrefs.ts). */
-  preferredLanguages: PreferredLanguages;
-  onPreferredLanguagesChange: (languages: PreferredLanguages) => void;
   /** Editor → Testbench split view (docs/impl_split_screen.md § 4.2). */
   splitPreference: SplitPreference;
   onSplitPreferenceChange: (preference: SplitPreference) => void;
@@ -98,35 +93,6 @@ function WaveformSetting({ value, onChange }: { value: boolean; onChange: (on: b
   );
 }
 
-/**
- * VHDL and/or Verilog: which examples the Examples pane opens with. Each box is
- * ticked on its own; with neither, the pane opens asking for a language.
- */
-function LanguageSetting({ value, onChange }: { value: PreferredLanguages; onChange: (l: PreferredLanguages) => void }) {
-  const toggle = (language: ExampleLanguage) => {
-    const next = new Set(value);
-    if (next.has(language)) next.delete(language);
-    else next.add(language);
-    onChange(next);
-  };
-  return (
-    <fieldset className="wb-settings__group">
-      <legend className="wb-settings__heading">Languages</legend>
-      <div className="wb-settings__languages">
-        {EXAMPLE_LANGUAGES.map((language) => (
-          <label key={language} className="wb-settings__option">
-            <input type="checkbox" checked={value.has(language)} onChange={() => toggle(language)} />
-            <strong>{LANGUAGE_LABEL[language]}</strong>
-          </label>
-        ))}
-      </div>
-      <span className="wb-settings__note">
-        The languages you work in. Examples opens with these ticked; you can still change it there.
-      </span>
-    </fieldset>
-  );
-}
-
 const BOARD_LAYOUT_CHOICES: readonly { layout: BoardLayout; label: string; columns: number }[] = [
   { layout: 'single-column', label: BOARD_TEXT.layoutSingle, columns: 1 },
   { layout: 'two-columns', label: BOARD_TEXT.layoutTwo, columns: 2 },
@@ -178,7 +144,7 @@ function SplitSetting({ value, onChange }: { value: SplitPreference; onChange: (
 const NEW_ISSUE = `${ISSUES_URL}/new`;
 
 /**
- * Both builds have the language and testbench split preferences, kept in localStorage,
+ * Both builds have the testbench split preference, kept in localStorage,
  * which the desktop app also keeps between launches. The desktop app also has project storage, which
  * its preload exposes on `window.hdlboard` (desktop.ts); it applies on the
  * next launch. Either way the dialog points at the one thing a user can do
@@ -195,8 +161,6 @@ export function SettingsDialog({
   onBoardChange,
   onViewBoardSettings,
   boardLocked,
-  preferredLanguages,
-  onPreferredLanguagesChange,
   splitPreference,
   onSplitPreferenceChange,
   recordWaves,
@@ -232,7 +196,6 @@ export function SettingsDialog({
       <BoardSetting boards={boards} boardId={boardId} locked={boardLocked} onChange={onBoardChange} onViewSettings={onViewBoardSettings} />
       <BoardLayoutSetting value={boardLayout} onChange={onBoardLayoutChange} />
       <BouncySetting value={bouncyButtons} onChange={onBouncyButtonsChange} />
-      <LanguageSetting value={preferredLanguages} onChange={onPreferredLanguagesChange} />
       <SplitSetting value={splitPreference} onChange={onSplitPreferenceChange} />
       <WaveformSetting value={recordWaves} onChange={onRecordWavesChange} />
       <UpdateSetting value={checkForUpdates} onChange={onCheckForUpdatesChange} />

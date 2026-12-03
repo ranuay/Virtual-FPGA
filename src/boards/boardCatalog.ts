@@ -36,6 +36,23 @@ export const DEFAULT_BOARD: BoardDefinition = builtInBoard(DEFAULT_BOARD_ID);
 
 export const BUILT_IN_CATALOG: BoardCatalog = { boards: BUILT_IN_BOARDS, warnings: [] };
 
+/**
+ * The one board the ACSL lab uses (PRD.md § 1.5): the Nexys A7. The workbench offers
+ * this board only, and every new project starts on it.
+ */
+export const LAB_BOARD_ID = 'nexys-a7';
+
+/**
+ * The boards a list offers: the lab's, plus `current` when the open project is on another
+ * one. An old project keeps its board and can still be shown and re-chosen there, while a
+ * new project is only ever on the lab's (PRD.md § 1.5). A catalog with neither keeps what
+ * it has, so a custom board file is never reduced to an empty list.
+ */
+export function offeredBoards(catalog: BoardCatalog, current: string): BoardCatalog {
+  const boards = catalog.boards.filter((board) => board.id === LAB_BOARD_ID || board.id === current);
+  return boards.length === 0 ? catalog : { ...catalog, boards };
+}
+
 /** The built-ins, then each user board whose id and name are still free (the built-ins win). */
 export function mergeCatalog(builtIn: readonly BoardDefinition[], user: ParsedBoards): BoardCatalog {
   const boards = [...builtIn];

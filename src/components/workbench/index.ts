@@ -16,7 +16,7 @@ export type { FileExplorerProps } from './FileExplorer';
 export { ExamplesPane } from './ExamplesPane';
 export type { ExamplesPaneProps } from './ExamplesPane';
 export { EXAMPLES, copyExample, filterExamples } from './examples';
-export type { Example, ExampleLanguage } from './examples';
+export type { Example } from './examples';
 export { CodeEditor } from './CodeEditor';
 export type { EditorTab, CodeEditorProps } from './CodeEditor';
 export { SimulationCard } from './SimulationCard';

@@ -77,13 +77,13 @@ describe('the board text', () => {
 
 describe('examples, starter files and New File on the DE1-SoC', () => {
   it('copies an example in the active board\'s names', () => {
-    const example = theOne(EXAMPLES, (e) => e.id === 'key_counter_7seg_vhdl', 'Key Counter to 7-Segment example');
+    const example = theOne(EXAMPLES, (e) => e.id === 'key_counter_7seg', 'Key Counter to 7-Segment example');
     let id = 0;
     const [copy] = copyExample(example, [], () => `copy-${++id}`, DE1_SOC).added;
     expect(declaredPorts(copy.name, copy.content)).toEqual(['CLOCK_50', 'KEY', 'HEX0', 'HEX1', 'HEX2', 'HEX3', 'HEX4', 'HEX5']);
   });
 
-  it('declares the board\'s names in both languages of every example it offers', () => {
+  it('declares the board\'s names in every example it offers', () => {
     for (const example of examplesFor(DE1_SOC)) {
       const { added } = copyExample(example, [], () => 'x', DE1_SOC);
       for (const file of added) {
@@ -112,7 +112,7 @@ describe('examples, starter files and New File on the DE1-SoC', () => {
 
   it('copies an example in the Default names when a user board\'s names clash with it, and says which', () => {
     const clk = { ...DE1_SOC, id: 'clk-board', name: 'Clk board', ports: { ...DE1_SOC.ports, clock: { port: 'clk', mhz: 50 } } };
-    const example = theOne(EXAMPLES, (e) => e.id === 'key_uart_tx_vhdl', 'Key to UART Tx example');
+    const example = theOne(EXAMPLES, (e) => e.id === 'key_uart_tx', 'Key to UART Tx example');
     const copied = copyExample(example, [], () => 'x', clk);
     expect(copied.added).toHaveLength(3);
     expect(copied.untranslated.map((file) => file.name)).toEqual(['keyUartTx.vhdl', 'UART_Tx_tb.vhd']);

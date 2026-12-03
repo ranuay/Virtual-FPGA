@@ -2,16 +2,16 @@
 // Copyright (C) 2026 Rune Langøy
 
 /* ------------------------------------------------------------------ *
- * The Examples pane's catalogue: one card per example and language,
- * each naming the built-in files (files.ts) it copies into the project.
- * The built-in files themselves are never edited — opening an example
- * adds a copy to the Files panel, and that copy is what the student edits.
- * The copy is in the active board's port names: translateFromDefault for the boards
- * of the Default shape; for Basys 3, Nexys A7 and DE10-Lite, the files stored in
- * boardExamples/<board id>/, which declare only the ports they use.
+ * The Examples pane's catalogue: one card per example, each naming the
+ * built-in files (files.ts) it copies into the project. The built-in
+ * files themselves are never edited — opening an example adds a copy to
+ * the Files panel, and that copy is what the student edits.
+ * VHDL only: the ACSL lab writes VHDL (PRD.md § 1.5), so there is no
+ * language dimension here. The copy is in the active board's port names:
+ * translateFromDefault for the boards of the Default shape; for the
+ * boards with files of their own, boardExamples/<board id>/vhdl/.
  * ------------------------------------------------------------------ */
 
-import { languageOfName } from './fileKinds';
 import { EXAMPLE_FILES, STARTER_FILES, type VhdlFile } from './files';
 import { boardTopName, generateBoardTop } from '../../boards/boardTop';
 import { translateFromDefault, type Translation } from '../../boards/renamePorts';
@@ -19,19 +19,13 @@ import { BUILT_IN_BOARDS, DEFAULT_BOARD } from '../../boards/boardCatalog';
 import { isDefaultShape } from '../../boards/shapeChange';
 import type { BoardDefinition } from '../../boards/types';
 
-export type ExampleLanguage = 'vhdl' | 'verilog';
-
-export const EXAMPLE_LANGUAGES: readonly ExampleLanguage[] = ['vhdl', 'verilog'];
-
-export const LANGUAGE_LABEL: Record<ExampleLanguage, string> = { vhdl: 'VHDL', verilog: 'Verilog' };
-
+/** One card of the Examples pane, and the built-in files it copies into the project. */
 export interface Example {
   id: string;
-  /** The catalogue entry the card belongs to, the same in both languages. */
+  /** The catalogue entry the card belongs to. */
   key: string;
   title: string;
   description: string;
-  language: ExampleLanguage;
   /** The design drives the 7-segment displays: left out for the boards whose examples are written without them. */
   usesHex: boolean;
   /** A design or a testbench — picks the card's dot colour, as the editor's pane roles do. */
@@ -40,18 +34,15 @@ export interface Example {
   fileIds: readonly string[];
 }
 
-/**
- * One catalogue entry, written once per language it exists in. An entry with no file for a
- * language (Bab 7's ALU is VHDL only: the ACSL lab writes VHDL) has no card in it.
- */
+/** One catalogue entry: the files it copies, the first opened. */
 interface ExampleEntry {
   key: string;
   title: string;
   description: string;
   usesHex?: boolean;
   role: Example['role'];
-  /** EXAMPLE_FILES ids in each language, the file to open first. */
-  files: Partial<Record<ExampleLanguage, readonly string[]>>;
+  /** EXAMPLE_FILES ids, the file to open first. */
+  files: readonly string[];
 }
 
 const CATALOGUE: readonly ExampleEntry[] = [
@@ -60,21 +51,21 @@ const CATALOGUE: readonly ExampleEntry[] = [
     title: 'Board Top Level',
     description: "The board's top-level interface, with the switches wired to the LEDs.",
     role: 'design',
-    files: { vhdl: ['de1_soc'], verilog: ['de1_soc_v'] },
+    files: ['de1_soc'],
   },
   {
     key: 'blink',
     title: 'Blink LED',
     description: 'Simple blinking LED example using a counter.',
     role: 'design',
-    files: { vhdl: ['blink_test'], verilog: ['blink_test_v'] },
+    files: ['blink_test'],
   },
   {
     key: 'key_counter',
     title: 'Key Counter to LED',
     description: 'Counts key presses and displays the count on the LEDs.',
     role: 'design',
-    files: { vhdl: ['key_counter_2_led'], verilog: ['key_counter_2_led_v'] },
+    files: ['key_counter_2_led'],
   },
   {
     key: 'key_counter_7seg',
@@ -82,7 +73,7 @@ const CATALOGUE: readonly ExampleEntry[] = [
     description: 'Press KEY0 to count up on the 7-segment displays (00-99); KEY1 resets.',
     usesHex: true,
     role: 'design',
-    files: { vhdl: ['key_counter_7seg'], verilog: ['key_counter_7seg_v'] },
+    files: ['key_counter_7seg'],
   },
   {
     key: 'up_down_counter_7seg',
@@ -90,7 +81,7 @@ const CATALOGUE: readonly ExampleEntry[] = [
     description: 'Press KEY0 to count up and KEY1 to count down on the 7-segment display (0-9).',
     usesHex: true,
     role: 'design',
-    files: { vhdl: ['up_down_counter_7seg'], verilog: ['up_down_counter_7seg_v'] },
+    files: ['up_down_counter_7seg'],
   },
   {
     key: 'bcd_7seg',
@@ -98,48 +89,42 @@ const CATALOGUE: readonly ExampleEntry[] = [
     description: 'The binary number on the switches (0-9) is shown as one digit; 10-15 show blank.',
     usesHex: true,
     role: 'design',
-    files: { vhdl: ['bcd_7seg'], verilog: ['bcd_7seg_v'] },
+    files: ['bcd_7seg'],
   },
   {
     key: 'key_uart_tx',
     title: 'Key to UART Tx',
     description: "Press KEY0 to send 'A' and KEY1 to send 'B' over RS-232 (8N1, 9600 baud). Tx is shown on LEDR0, Busy on LEDR1.",
     role: 'design',
-    files: {
-      vhdl: ['key_uart_tx', 'uart_tx', 'uart_tx_tb'],
-      verilog: ['key_uart_tx_v', 'uart_tx_v', 'uart_tx_tb_v'],
-    },
+    files: ['key_uart_tx', 'uart_tx', 'uart_tx_tb'],
   },
   {
     key: 'uart_tx_tb',
     title: 'UART Tx Testbench',
     description: "Sends 'A' once and shows the RS-232 frame and the transmitter's states in the waveform. Copies UART_Tx too.",
     role: 'testbench',
-    files: { vhdl: ['uart_tx_tb', 'uart_tx'], verilog: ['uart_tx_tb_v', 'uart_tx_v'] },
+    files: ['uart_tx_tb', 'uart_tx'],
   },
   {
     key: 'and_gate',
     title: 'AND Gate',
     description: 'Basic AND gate implementation.',
     role: 'design',
-    files: { vhdl: ['and_gate'], verilog: ['and_gate_v'] },
+    files: ['and_gate'],
   },
   {
     key: 'and_gate_tb',
     title: 'AND Gate Testbench',
     description: 'Self-checking testbench for the AND gate. Copies the AND gate too.',
     role: 'testbench',
-    files: { vhdl: ['and_gate_tb', 'and_gate'], verilog: ['and_gate_tb_v', 'and_gate_v'] },
+    files: ['and_gate_tb', 'and_gate'],
   },
   {
     key: 'and_gate_truthtable_tb',
     title: 'AND Gate Truth Table Testbench',
     description: 'Tests the AND gate and prints its truth table. Copies the AND gate too.',
     role: 'testbench',
-    files: {
-      vhdl: ['and_gate_truthtable_tb', 'and_gate'],
-      verilog: ['and_gate_truthtable_tb_v', 'and_gate_v'],
-    },
+    files: ['and_gate_truthtable_tb', 'and_gate'],
   },
   {
     key: 'bab7_alu',
@@ -147,10 +132,7 @@ const CATALOGUE: readonly ExampleEntry[] = [
     description:
       'The chapter 7 ALU as one project of nine files, verbatim from the handout: half adder, full adder, 3-bit adder, full subtractor, 3-bit subtractor, 3-bit multiplier, 3-bit comparator, and the Top Module that joins them with component / port map. alu.vhd opens as the Top File; alu_tb.vhd runs on its own.',
     role: 'design',
-    // The ACSL lab writes VHDL, so this example has no Verilog card.
-    files: {
-      vhdl: ['alu', 'halfadder', 'fulladder', 'adder_3bit', 'fullsubtractor', 'subtractor_3bit', 'multiplier_3bit', 'comparator_3bit', 'alu_tb'],
-    },
+    files: ['alu', 'halfadder', 'fulladder', 'adder_3bit', 'fullsubtractor', 'subtractor_3bit', 'multiplier_3bit', 'comparator_3bit', 'alu_tb'],
   },
   {
     key: 'bab7_adder_8bit',
@@ -158,29 +140,27 @@ const CATALOGUE: readonly ExampleEntry[] = [
     description:
       'The chapter 7 adder grown to eight bits: eight full adders chained by their carry, the same component / port map shape as the 3-bit adder. The sixteen switches hold both operands and the LEDs show the sum, the way the lab\'s Adder_8bit.docx reads it: a on SW7..0, b on SW15..8, cin on BTNC, sum on LED7..0, cout on LED8. adder_8bit.vhd opens as the Top File.',
     role: 'design',
-    // The ACSL lab writes VHDL, so this example has no Verilog card.
-    files: {
-      vhdl: ['adder_8bit', 'fulladder', 'halfadder'],
-    },
+    files: ['adder_8bit', 'fulladder', 'halfadder'],
   },
 ];
 
-/** One card per catalogue entry and each language it has files for. */
-export const EXAMPLES: readonly Example[] = CATALOGUE.flatMap(({ key, files, usesHex = false, ...text }) =>
-  EXAMPLE_LANGUAGES.flatMap((language) => {
-    const fileIds = files[language];
-    return fileIds === undefined ? [] : [{ ...text, key, usesHex, id: `${key}_${language}`, language, fileIds }];
-  }),
-);
+/** One card per catalogue entry. */
+export const EXAMPLES: readonly Example[] = CATALOGUE.map(({ key, files, usesHex = false, ...text }) => ({
+  ...text,
+  key,
+  usesHex,
+  id: key,
+  fileIds: files,
+}));
 
 /**
- * The examples written out per board, in boardExamples/<board id>/<vhdl|verilog>/. A board
+ * The examples written out per board, in boardExamples/<board id>/vhdl/. A board
  * of the Default shape has no folder: its examples are the built-in files, renamed. The
  * other boards' files are written in the board's own names and declare only the ports they
  * use. A file the folder lacks (the AND gate, the UART transmitter) names no board port and
  * is the built-in one. Display examples are offered only when a board has its own file.
  */
-const BOARD_SOURCES: Record<string, string> = import.meta.glob('./boardExamples/*/*/*', {
+const BOARD_SOURCES: Record<string, string> = import.meta.glob('./boardExamples/*/vhdl/*', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -192,14 +172,12 @@ const BOARD_SOURCES: Record<string, string> = import.meta.glob('./boardExamples/
  * so a board folder may hold a whole hierarchical design. The one file named after the
  * board is its own top level, which sits under the built-in top's id.
  */
-function boardFileId(boardId: string, folder: ExampleLanguage, name: string): string {
-  const builtIn = EXAMPLE_FILES.find((f) => f.folder === folder && f.name.toLowerCase() === name.toLowerCase());
+function boardFileId(boardId: string, name: string): string {
+  const builtIn = EXAMPLE_FILES.find((f) => f.folder === 'vhdl' && f.name.toLowerCase() === name.toLowerCase());
   if (builtIn) return builtIn.id;
   const stem = name.slice(0, name.lastIndexOf('.'));
   const board = BUILT_IN_BOARDS.find((b) => b.id === boardId);
-  if (board !== undefined && stem.toLowerCase() === boardTopName(board).toLowerCase()) {
-    return folder === 'vhdl' ? 'de1_soc' : 'de1_soc_v';
-  }
+  if (board !== undefined && stem.toLowerCase() === boardTopName(board).toLowerCase()) return 'de1_soc';
   return stem;
 }
 
@@ -207,10 +185,10 @@ function boardFileId(boardId: string, folder: ExampleLanguage, name: string): st
 const BOARD_EXAMPLE_FILES: ReadonlyMap<string, ReadonlyMap<string, VhdlFile>> = (() => {
   const boards = new Map<string, Map<string, VhdlFile>>();
   for (const [path, content] of Object.entries(BOARD_SOURCES)) {
-    const [, boardId, folder, name] = /boardExamples\/([^/]+)\/(vhdl|verilog)\/([^/]+)$/.exec(path) ?? [];
+    const [, boardId, name] = /boardExamples\/([^/]+)\/vhdl\/([^/]+)$/.exec(path) ?? [];
     if (boardId === undefined) throw new Error(`Unexpected board example path "${path}"`);
-    const id = boardFileId(boardId, folder as ExampleLanguage, name);
-    boards.set(boardId, (boards.get(boardId) ?? new Map()).set(id, { id, name, folder, content }));
+    const id = boardFileId(boardId, name);
+    boards.set(boardId, (boards.get(boardId) ?? new Map()).set(id, { id, name, folder: 'vhdl', content }));
   }
   return boards;
 })();
@@ -270,7 +248,7 @@ function exampleFile(id: string, board: BoardDefinition = DEFAULT_BOARD): VhdlFi
 }
 
 /**
- * Everything a search matches against: title, description, language and file names. A file
+ * Everything a search matches against: title, description and file names. A file
  * the board does not have (Bab 7's ALU outside the Nexys A7 folder) contributes no name,
  * since its card is not offered there anyway.
  */
@@ -279,20 +257,17 @@ function searchText(example: Example, board: BoardDefinition): string {
   const fileNames = example.fileIds.map(
     (id) => own?.get(id)?.name ?? EXAMPLE_FILES.find((f) => f.id === id)?.name ?? '',
   );
-  return [example.title, example.description, LANGUAGE_LABEL[example.language], ...fileNames].join(' ').toLowerCase();
+  return [example.title, example.description, ...fileNames].join(' ').toLowerCase();
 }
 
-/** The examples in one of `languages` whose search text (file names as `board` has them) contains every word of `query`. */
+/** The examples whose search text (file names as `board` has them) contains every word of `query`. */
 export function filterExamples(
   examples: readonly Example[],
   query: string,
-  languages: ReadonlySet<ExampleLanguage> = new Set(EXAMPLE_LANGUAGES),
   board: BoardDefinition = DEFAULT_BOARD,
 ): readonly Example[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return examples.filter(
-    (example) => languages.has(example.language) && words.every((word) => searchText(example, board).includes(word)),
-  );
+  return examples.filter((example) => words.every((word) => searchText(example, board).includes(word)));
 }
 
 export interface ExampleCopy {
@@ -321,26 +296,24 @@ export interface UntranslatedFile {
 /** A built-in file in `board`'s port names, or as written when they clash with its own names. */
 function onBoard(source: VhdlFile, board: BoardDefinition): Translation {
   if (writtenForBoard(board)) return { text: source.content };
-  const language = languageOfName(source.name);
-  return language === undefined ? { text: source.content } : translateFromDefault(source.content, language, board);
+  return translateFromDefault(source.content, 'vhdl', board);
 }
 
 /**
  * The files a fresh workspace starts with, in `board`'s port names. One whose names clash
  * with the board's stays in the Default names; the run's mismatch hint then offers the way out.
- * A board of another shape gets its generated top instead, under the same ids, named
- * after the board (`Nexys_A7.vhdl`, `Nexys_A7.v`) as the entity or module in it (§ 5.4).
+ * A board of another shape gets its generated top instead, under the same id, named
+ * after the board (`Nexys_A7.vhdl`) as the entity in it (§ 5.4).
  */
 export function starterFilesFor(board: BoardDefinition): VhdlFile[] {
   if (!isDefaultShape(board.ports)) return STARTER_FILES.map((file) => generatedStarter(file, board));
   return STARTER_FILES.map((file) => ({ ...file, content: onBoard(file, board).text }));
 }
 
-/** A starter file as `board`'s generated top, in the file's language. */
+/** The starter top as `board`'s generated top, named after the board. */
 function generatedStarter(file: VhdlFile, board: BoardDefinition): VhdlFile {
-  const language = languageOfName(file.name) ?? 'vhdl';
   const name = boardTopName(board);
-  return { ...file, name: `${name}${file.name.slice(file.name.lastIndexOf('.'))}`, content: generateBoardTop(board, language, name) };
+  return { ...file, name: `${name}.vhdl`, content: generateBoardTop(board, 'vhdl', name) };
 }
 
 /** The description of the example `fileId` is the first file of, else of `example`, which it came with. */

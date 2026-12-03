@@ -9,22 +9,25 @@
  *
  * Stored as the board id only, a JSON string, under `hdlboard.board.v1`. Anything else
  * — nothing stored, text that is not a JSON string, an id that is not installed — reads
- * as the Default board. A later change of shape gets a new key (`.v2`) that falls back
+ * as the lab's Nexys A7. A later change of shape gets a new key (`.v2`) that falls back
  * to reading this one. The two localStorage helpers never throw.
  */
 
-import { DEFAULT_BOARD_ID, findBoard } from './boardCatalog';
+import { DEFAULT_BOARD_ID, LAB_BOARD_ID, findBoard } from './boardCatalog';
 import type { BoardCatalog } from './types';
 
 const STORAGE_KEY = 'hdlboard.board.v1';
 
-/** The stored id, or the Default board's when nothing usable is stored. */
+/** The lab's board: what new projects get until the student chooses another. */
+const DEFAULT_PREFERRED = LAB_BOARD_ID;
+
+/** The stored id, or the lab board's when nothing usable is stored. */
 export function parsePreferredBoard(json: string | null): string {
   try {
     const raw: unknown = JSON.parse(json ?? 'null');
-    return typeof raw === 'string' && raw !== '' ? raw : DEFAULT_BOARD_ID;
+    return typeof raw === 'string' && raw !== '' ? raw : DEFAULT_PREFERRED;
   } catch {
-    return DEFAULT_BOARD_ID;
+    return DEFAULT_PREFERRED;
   }
 }
 
@@ -32,7 +35,7 @@ export function loadPreferredBoard(): string {
   try {
     return parsePreferredBoard(window.localStorage.getItem(STORAGE_KEY));
   } catch {
-    return DEFAULT_BOARD_ID;
+    return DEFAULT_PREFERRED;
   }
 }
 
@@ -44,7 +47,8 @@ export function savePreferredBoard(id: string): void {
   }
 }
 
-/** The preferred board, if it is installed here; else the Default board. */
+/** The preferred board, if it is installed here; else the lab board, else the Default board. */
 export function preferredBoardIn(catalog: BoardCatalog, preferred: string): string {
-  return findBoard(catalog, preferred).installed ? preferred : DEFAULT_BOARD_ID;
+  if (findBoard(catalog, preferred).installed) return preferred;
+  return findBoard(catalog, LAB_BOARD_ID).installed ? LAB_BOARD_ID : DEFAULT_BOARD_ID;
 }

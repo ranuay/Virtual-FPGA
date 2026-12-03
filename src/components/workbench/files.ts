@@ -4,9 +4,13 @@
 /* ------------------------------------------------------------------ *
  * The built-in source files: the DE1-SoC top-level entity plus a few
  * small example designs, each in VHDL and Verilog (the Verilog ones sit in
- * `verilog/`). A fresh workspace starts with only the two top-level files
+ * `verilog/`). A fresh workspace starts with only the VHDL top-level file
  * (STARTER_FILES); the rest are offered by the Examples pane (examples.ts),
  * which copies one into the Files panel when it is opened.
+ *
+ * The pane offers VHDL only: the ACSL lab writes VHDL (PRD.md § 1.5). The
+ * Verilog designs stay because a project opened from disk may hold them, and
+ * because `tests/fixtures/verilog/` mirrors them (files.fixtures.test.ts).
  * ------------------------------------------------------------------ */
 
 export interface VhdlFile {
@@ -1561,8 +1565,8 @@ export const EXAMPLE_FILES: VhdlFile[] = [
   { id: 'uart_tx_tb_v', name: 'UART_Tx_tb.v', folder: 'verilog', content: UART_TX_TB_V },
 ];
 
-/** What a first start shows in the Files panel: the board's top level, in both languages. */
-export const STARTER_FILES: VhdlFile[] = EXAMPLE_FILES.filter((f) => f.id === 'de1_soc' || f.id === 'de1_soc_v');
+/** What a first start shows in the Files panel: the board's top level. */
+export const STARTER_FILES: VhdlFile[] = EXAMPLE_FILES.filter((f) => f.id === 'de1_soc');
 
 /** The file shown on a first start. */
 export const DEFAULT_SHOWN_FILE = 'de1_soc';

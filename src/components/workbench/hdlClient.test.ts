@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Rune Langøy
 
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { HdlClient } from './hdlClient';
+import { hdlBackendUrl, HdlClient } from './hdlClient';
 import type { VhdlFile } from './files';
 import { builtInBoard, DEFAULT_BOARD } from '../../boards/boardCatalog';
 import { encodeBoardFrame, encodeV1BoardFrame } from '../../boards/boardFrame';
@@ -92,6 +92,16 @@ function runWith(topFileName?: string, runTarget?: string | null): string {
   FakeSocket.last?.receive(WELCOME_CURRENT);
   return lastFrame();
 }
+
+describe('hdlBackendUrl', () => {
+  test('uses ws for local HTTP and wss for an HTTPS deployment', () => {
+    vi.stubGlobal('window', { location: { protocol: 'http:', hostname: 'lab.test' } });
+    expect(hdlBackendUrl(9010)).toBe('ws://lab.test:9010/hdlsim');
+    vi.stubGlobal('window', { location: { protocol: 'https:', hostname: 'lab.test' } });
+    expect(hdlBackendUrl(443)).toBe('wss://lab.test:443/hdlsim');
+    vi.unstubAllGlobals();
+  });
+});
 
 describe('HdlClient.run', () => {
   beforeEach(() => {

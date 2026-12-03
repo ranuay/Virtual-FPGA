@@ -97,9 +97,10 @@ export function parseWaveReady(inline: string): WaveReady | undefined {
   return { run: Number(run), format: format as WaveFormat, bytes: Number(bytes), status: status as RunWaveStatus };
 }
 
-/** `ws://<page host>:<port>/hdlsim` — never a hardcoded `localhost` (§ 6.4). */
+/** Uses secure WebSocket transport when the page is served over HTTPS. */
 export function hdlBackendUrl(port: number): string {
-  return `ws://${window.location.hostname}:${port}/hdlsim`;
+  const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+  return `${scheme}://${window.location.hostname}:${port}/hdlsim`;
 }
 
 /** An HTTP route on the same backend, e.g. its GitHub sign-in routes (server/src/githubAuth.ts). */

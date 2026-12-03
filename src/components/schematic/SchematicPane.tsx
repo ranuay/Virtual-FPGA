@@ -7,7 +7,7 @@
  * that reads it. It fills the editor area the way the waveform view does, and a block
  * that has a source line opens that line.
  */
-import type { KeyboardEvent, ReactNode } from 'react';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { CloseButton } from '../workbench/CloseButton';
 import { ScrollArea } from '../workbench/ScrollArea';
 import { layoutSchematic, nodeSummary, outlineOf, shapeOf, sizeOf, type PlacedNode, type SchematicWire, type Shape } from './schematic';
@@ -30,6 +30,7 @@ const KIND_LABEL: Readonly<Record<SchematicNode['kind'], string>> = {
   port: 'port',
   logic: 'logic',
   reg: 'register',
+  component: 'component',
 };
 
 /** A labelled block is drawn inset by this much, and its two text lines sit here. */
@@ -39,6 +40,9 @@ const OP_Y = 11;
 /** A gate's label sits just outside its outline, above and below. */
 const GATE_NAME_Y = 8;
 const GATE_OP_Y = 14;
+const EXPAND_X = 10;
+const EXPAND_Y = 14;
+const CHILD_OFFSET = 48;
 /** A gate's symbol, drawn from the module's pure geometry so the outline is pinned by a test. */
 function Glyph({ shape }: { readonly shape: Exclude<Shape, 'box'> }) {
   const outline = outlineOf(shape);
@@ -100,25 +104,81 @@ function GateSymbol({ node, shape, height }: { readonly node: SchematicNode; rea
 /** One block: a gate symbol or a labelled box, and a click through to its source line. */
 function NodeBox({ entry, onOpenSource }: { readonly entry: PlacedNode; readonly onOpenSource?: OpenSource }) {
   const { node, x, y } = entry;
+  const [expanded, setExpanded] = useState(false);
   const target = lineOf(node);
   const shape = shapeOf(node);
   const { width, height } = sizeOf(node);
-  const open = target === undefined || onOpenSource === undefined ? undefined : () => onOpenSource(target.file, target.line);
-  const className = ['sc-node', `sc-node--${node.kind}`, shape === 'box' ? '' : 'sc-node--gate', open === undefined ? '' : 'sc-node--linked']
-    .filter((name) => name !== '')
-    .join(' ');
-  const body: ReactNode = shape === 'box' ? <LabelBox node={node} width={width} height={height} /> : <GateSymbol node={node} shape={shape} height={height} />;
+  const child = node.children?.[0];
+  const activate = interactionFor({ child, target, onOpenSource, setExpanded });
+  const interactive = activate !== undefined;
   return (
     <g
-      className={className}
+      className={nodeClass(node, shape, interactive)}
       transform={`translate(${x} ${y})`}
-      role={open === undefined ? undefined : 'button'}
-      tabIndex={open === undefined ? undefined : 0}
-      onClick={open}
-      onKeyDown={keyHandler(open)}
+      role={interactive ? 'button' : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      aria-expanded={child === undefined ? undefined : expanded}
+      onClick={activate}
+      onKeyDown={keyHandler(activate)}
     >
-      <title>{titleOf(node)}</title>
-      {body}
+      <title>{nodeTitle(node, child, expanded)}</title>
+      {nodeBody({ node, shape, width, height })}
+      <NodeExtras node={node} child={child} expanded={expanded} width={width} onOpenSource={onOpenSource} />
+    </g>
+  );
+}
+
+function interactionFor({ child, target, onOpenSource, setExpanded }: {
+  readonly child: SchematicWire | undefined;
+  readonly target: { file: string; line: number } | undefined;
+  readonly onOpenSource: OpenSource | undefined;
+  readonly setExpanded: (value: (current: boolean) => boolean) => void;
+}): (() => void) | undefined {
+  if (child !== undefined) return () => setExpanded((value) => !value);
+  if (target !== undefined && onOpenSource !== undefined) return () => onOpenSource(target.file, target.line);
+  return undefined;
+}
+
+function nodeClass(node: SchematicNode, shape: Shape, interactive: boolean): string {
+  return ['sc-node', `sc-node--${node.kind}`, shape === 'box' ? '' : 'sc-node--gate', interactive ? 'sc-node--linked' : '']
+    .filter((name) => name !== '')
+    .join(' ');
+}
+
+function nodeTitle(node: SchematicNode, child: SchematicWire | undefined, expanded: boolean): string {
+  const suffix = child === undefined ? '' : expanded ? ' (expanded)' : ' (click to expand)';
+  return `${titleOf(node)}${suffix}`;
+}
+
+function nodeBody({ node, shape, width, height }: { readonly node: SchematicNode; readonly shape: Shape; readonly width: number; readonly height: number }): ReactNode {
+  return shape === 'box' ? <LabelBox node={node} width={width} height={height} /> : <GateSymbol node={node} shape={shape} height={height} />;
+}
+
+function NodeExtras({ node, child, expanded, width, onOpenSource }: {
+  readonly node: SchematicNode;
+  readonly child: SchematicWire | undefined;
+  readonly expanded: boolean;
+  readonly width: number;
+  readonly onOpenSource?: OpenSource;
+}) {
+  if (child === undefined) return null;
+  return <>
+    <text className="sc-expand" x={width / 2 - EXPAND_X} y={-sizeOf(node).height / 2 + EXPAND_Y}>{expanded ? '−' : '+'}</text>
+    {expanded && <NestedCanvas schematic={child} onOpenSource={onOpenSource} />}
+  </>;
+}
+
+/** Draws a component's implementation below its parent block without replacing the parent view. */
+function NestedCanvas({ schematic, onOpenSource }: { readonly schematic: SchematicWire; readonly onOpenSource?: OpenSource }) {
+  const layout = layoutSchematic(schematic);
+  return (
+    <g className="sc-child" transform={`translate(${-layout.width / 2} ${sizeOf(schematic.nodes[0] ?? { kind: 'component', op: 'BOX', width: 1 } as SchematicNode).height / 2 + CHILD_OFFSET})`}>
+      <rect className="sc-child__background" x={0} y={0} width={layout.width} height={layout.height} rx={6} />
+      <text className="sc-child__title" x={8} y={16}>{schematic.top}</text>
+      <g className="sc-edges">
+        {layout.edges.map((edge) => <path key={`${edge.from}->${edge.to}`} d={edge.d} />)}
+      </g>
+      {layout.nodes.map((entry) => <NodeBox key={entry.node.id} entry={entry} onOpenSource={onOpenSource} />)}
     </g>
   );
 }

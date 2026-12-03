@@ -57,7 +57,7 @@ describe('filterExamples', () => {
   });
 
   test('the Bab 7 designs are found by their chapter', () => {
-    expect(filterExamples(EXAMPLES, 'bab 7').map((e) => e.id)).toEqual(['bab7_alu', 'bab7_adder_8bit']);
+    expect(filterExamples(EXAMPLES, 'bab 7').map((e) => e.id)).toEqual(['bab7_alu']);
   });
 
   test('matches title, description and file name, every word required', () => {
@@ -126,7 +126,6 @@ describe('examples written for Basys 3, Nexys A7 and DE10-Lite', () => {
     const original = EXAMPLES.filter((e) => !e.usesHex && !boardOnly.has(e.id)).map((e) => e.id);
     expect(original).not.toContain('key_counter_7seg');
     expect(original).not.toContain('bab7_alu');
-    expect(original).not.toContain('bab7_adder_8bit');
     for (const board of boards) {
       expect(hasExamples(board), board.name).toBe(true);
       const expected = EXAMPLES.filter((e) => {

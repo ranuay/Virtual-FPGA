@@ -134,14 +134,6 @@ const CATALOGUE: readonly ExampleEntry[] = [
     role: 'design',
     files: ['alu', 'halfadder', 'fulladder', 'adder_3bit', 'fullsubtractor', 'subtractor_3bit', 'multiplier_3bit', 'comparator_3bit', 'alu_tb'],
   },
-  {
-    key: 'bab7_adder_8bit',
-    title: 'Bab 7: 8-bit Adder (Ripple Carry)',
-    description:
-      'The chapter 7 adder grown to eight bits: eight full adders chained by their carry, the same component / port map shape as the 3-bit adder. The sixteen switches hold both operands and the LEDs show the sum, the way the lab\'s Adder_8bit.docx reads it: a on SW7..0, b on SW15..8, cin on BTNC, sum on LED7..0, cout on LED8. adder_8bit.vhd opens as the Top File.',
-    role: 'design',
-    files: ['adder_8bit', 'fulladder', 'halfadder'],
-  },
 ];
 
 /** One card per catalogue entry. */

@@ -24,11 +24,13 @@ export interface SchematicNode {
   readonly id: string;
   /** What the block shows: the port's name, or `n<number>` for an invented signal. */
   readonly name: string;
-  readonly kind: 'port' | 'logic' | 'reg';
+  readonly kind: 'port' | 'logic' | 'reg' | 'component';
   /** The operator the block stands for: `IN`, `OUT`, `ADD`, `MUX`, `REG`, … */
   readonly op: string;
   /** Bits. */
   readonly width: number;
+  /** A hierarchical component can reveal the schematic of its implementation. */
+  readonly children?: readonly SchematicWire[];
   /** Direction, for the ports only. */
   readonly direction?: 'in' | 'out' | 'inout';
   /** The source line GHDL attributes the assignment to, when it says. */

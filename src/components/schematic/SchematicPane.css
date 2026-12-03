@@ -114,3 +114,24 @@
 .sc-node--linked:focus-visible {
   outline: none;
 }
+.sc-expand {
+  font-size: 16px;
+  font-weight: 700;
+  fill: var(--wb-accent, #2f6fed);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+.sc-node--component rect {
+  stroke: var(--wb-accent, #2f6fed);
+  stroke-width: 2;
+}
+.sc-child__background {
+  fill: var(--wb-tool-bg, #eef1f6);
+  stroke: var(--wb-border, #d8dee9);
+}
+.sc-child__title {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--wb-text, #0f172a);
+}

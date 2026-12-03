@@ -28,6 +28,14 @@ describe('SchematicPane', () => {
     expect(render(null, false)).toContain('Run Open Elaborated Design first');
   });
 
+  it('renders a hierarchical component with an expandable child schematic', () => {
+    const html = render(wire([
+      { id: 'alu1', name: 'alu1', kind: 'component', op: 'ADDER_3BIT', width: 4, children: [wire([{ id: 'g', name: 'g', kind: 'logic', op: 'XOR', width: 1 }])] },
+    ]));
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('>+</text>');
+  });
+
   it('counts what the elaborated design is made of, as Vivado does above the drawing', () => {
     const html = render(
       wire(

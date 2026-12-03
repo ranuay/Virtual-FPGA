@@ -15,13 +15,14 @@
 export interface SchematicNode {
   readonly id: string;
   readonly name: string;
-  readonly kind: 'port' | 'logic' | 'reg';
+  readonly kind: 'port' | 'logic' | 'reg' | 'component';
   readonly op: string;
   readonly width: number;
   readonly direction?: 'in' | 'out' | 'inout';
   /** The source line GHDL attributes the assignment to, when it says. */
   readonly file?: string;
   readonly line?: number;
+  readonly children?: readonly SchematicWire[];
 }
 
 /** One wire: `to` reads `from`. */
@@ -75,7 +76,7 @@ const BOX_HEIGHT = 36;
 const GATE_WIDTH = 44;
 const GATE_HEIGHT = 40;
 
-const KINDS: readonly string[] = ['port', 'logic', 'reg'];
+const KINDS: readonly string[] = ['port', 'logic', 'reg', 'component'];
 const DIRECTIONS: readonly string[] = ['in', 'out', 'inout'];
 
 /** The fields every block must carry: everything but the optional direction and source line. */
@@ -103,7 +104,12 @@ const isEdge = (value: unknown): value is SchematicEdge => {
 function wireOf(parsed: unknown): SchematicWire | undefined {
   const wire = parsed as SchematicWire;
   if (typeof wire !== 'object' || wire === null || typeof wire.top !== 'string' || !Array.isArray(wire.nodes)) return undefined;
-  const nodes = wire.nodes.filter(isNode);
+  const nodes = wire.nodes.filter(isNode).map((node) => ({
+    ...node,
+    ...(Array.isArray(node.children)
+      ? { children: node.children.map((child) => wireOf(child)).filter((child): child is SchematicWire => child !== undefined) }
+      : {}),
+  }));
   const ids = new Set(nodes.map((node) => node.id));
   const edges = Array.isArray(wire.edges) ? wire.edges.filter(isEdge).filter((edge) => ids.has(edge.from) && ids.has(edge.to)) : [];
   return {

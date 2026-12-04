@@ -64,6 +64,9 @@ const NEW_CODE = [
   'src/components/workbench/useEditorWidth.ts',
   'src/components/workbench/useExtraRowClicks.ts',
   'src/components/workbench/symbols/textMetrics.ts',
+  // The live structural check of the editor (docs/editor_diagnostics_implementation_plan.md § 1, D8).
+  'src/components/workbench/liveDiagnostics.ts',
+  'src/components/workbench/liveDiagnostics.test.ts',
   // Bouncy pushbuttons (contact bounce as timed STIM steps).
   'src/components/Pushbuttons/bounce.ts',
   'src/components/Pushbuttons/bounce.test.ts',

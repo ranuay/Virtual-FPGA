@@ -73,6 +73,7 @@ import { WaveformPane } from '../waveform/WaveformPane';
 import { SchematicPane } from '../schematic/SchematicPane';
 import type { SchematicWire } from '../schematic/schematic';
 import { useDiagnostics } from './useDiagnostics';
+import { withLiveMarks } from './liveDiagnostics';
 import { countSeverities, type LineDiagnostic } from './diagnosticStore';
 import { fileAfterDelete, fileRows } from './fileRows';
 import type { FileMenuProps } from './FileMenu';
@@ -496,6 +497,11 @@ export function Workbench() {
     dismissFile: dismissDiagnostics,
     show: showDiagnostic,
   } = diagnostics;
+
+  // What the editor draws: a run's verdict where the run spoke about a file, and for the
+  // rest, the structural check of the text as typed
+  // (docs/editor_diagnostics_implementation_plan.md § 1, D8). A run's verdict wins.
+  const marks = useMemo(() => withLiveMarks(diagnostics.byFile, files), [diagnostics.byFile, files]);
   const [reveal, setReveal] = useState<RevealRequest | null>(null);
   const revealLocation = useCallback((target: RevealTarget, highlight?: string) => navigate(() => {
     setOverlay(null);
@@ -1828,7 +1834,7 @@ export function Workbench() {
     shownIds: tb.shownFileIds,
     topFileId,
     roleOf: tb.roleOf,
-    problemsOf: (id) => countSeverities(diagnostics.byFile[id] ?? NO_LINES),
+    problemsOf: (id) => countSeverities(marks[id] ?? NO_LINES),
   });
   const fileMenu: FileMenuProps = { rows, onPick: handlePickFile, onNewFile: handleNewFile };
 
@@ -2138,7 +2144,7 @@ export function Workbench() {
             <CodeEditor
               onChange={handleContentChange}
               onFilesDropped={handleFilesDropped}
-              diagnostics={diagnostics.byFile}
+              diagnostics={marks}
               onDismissDiagnostics={dismissDiagnostics}
               projectFiles={files}
               split={tb.editorSplit(fileMenu)}

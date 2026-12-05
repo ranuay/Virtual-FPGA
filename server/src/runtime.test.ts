@@ -64,6 +64,12 @@ describe('lineSplitter', () => {
     assert.deepEqual(lines, ['design says hi', 'second']);
   });
 
+  test('drops the color sequences GHDL prints, so a compiler line still reads as itself', () => {
+    const { lines, feed } = collect();
+    feed('\u001b[1mhalhadder.vhd:15:16:\u001b[0m\u001b[1;31merror:\u001b[0m \';\' expected\n');
+    assert.deepEqual(lines, ["halhadder.vhd:15:16:error: ';' expected"]);
+  });
+
   test('handles a Windows line ending split across two chunks', () => {
     const { lines, feed } = collect();
     feed('one\r');

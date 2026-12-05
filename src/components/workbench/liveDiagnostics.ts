@@ -48,6 +48,34 @@ const STARTS_A_STATEMENT: Readonly<Record<string, true>> = {
   architecture: true, entity: true, component: true, if: true, case: true, loop: true,
 };
 
+/**
+ * The keywords that can never continue an expression: a line that stops before one of
+ * them without its `;` was cut short (`cout <= a and b` then `end rtl;`).
+ */
+const CANNOT_CONTINUE: Readonly<Record<string, true>> = {
+  end: true, begin: true, elsif: true, process: true, architecture: true, entity: true,
+  component: true, package: true, library: true, use: true, port: true, signal: true,
+  constant: true, variable: true, function: true, procedure: true, if: true, case: true,
+  for: true, while: true, loop: true, generate: true, block: true, record: true,
+  wait: true, assert: true, report: true, return: true, null: true,
+};
+
+/** The tokens a line may legally stop on, so a line ending in one of them is not cut short. */
+const ENDS_A_LINE: Readonly<Record<string, true>> = {
+  ';': true, ',': true, '(': true, ':': true, '=>': true, '.': true, '|': true, '&': true,
+  '=': true, '/=': true, '<': true, '>': true, '<=': true, '>=': true, '+': true,
+  '-': true, '*': true, '/': true, then: true, else: true, when: true, is: true,
+  begin: true, loop: true, generate: true, record: true, and: true, or: true, xor: true,
+  nand: true, nor: true, not: true, mod: true, rem: true, abs: true, sll: true,
+  srl: true, sla: true, sra: true, rol: true, ror: true,
+};
+
+/** Words a line starts with when its `<=` compares rather than assigns, so the line is no assignment. */
+const COMPARES: Readonly<Record<string, true>> = {
+  if: true, elsif: true, while: true, assert: true, when: true, for: true,
+  return: true, report: true, exit: true, until: true,
+};
+
 /** A region still open: what opened it, its label when it has one, and where it began. */
 interface Region {
   readonly kind: string;
@@ -202,7 +230,32 @@ function scanToken(scan: Scan, code: readonly Code[], at: number, line: number, 
   return at;
 }
 
-/** A line that stops before its statement does: `x <=` with nothing after it, `end if` without `;`. */
+/** The index of the `<=` or `:=` that assigns on this line, or -1 when the line assigns nothing. */
+function assignmentAt(code: readonly Code[]): number {
+  const head = code[0];
+  if (head?.type === 'word' && COMPARES[head.text] === true) return -1;
+  let depth = 0;
+  for (let at = 0; at < code.length; at += 1) {
+    const text = code[at]?.text;
+    if (text === '(') depth += 1;
+    else if (text === ')') depth -= 1;
+    // The tokenizer splits each punctuation run, so `<=` and `:=` arrive as two tokens.
+    else if (depth === 0 && (text === '<' || text === ':') && code[at + 1]?.text === '=') return at;
+  }
+  return -1;
+}
+
+/** A statement the file stops in the middle of: `cout <= a and b` with no `;` before the next keyword. */
+function checkAssignmentEnding(scan: Scan, code: readonly Code[], line: number, following: string | undefined): void {
+  const last = code[code.length - 1];
+  if (last === undefined || ENDS_A_LINE[last.text] === true) return;
+  if (assignmentAt(code) < 0) return;
+  if (following !== undefined && CANNOT_CONTINUE[following] !== true) return;
+  const then = following === undefined ? 'the file ends here' : `'${following}' cannot continue it`;
+  scan.found.push(errorOn(line, `this assignment has no ';': ${then}`));
+}
+
+/** A line that stops before its statement does: `x <=` with nothing after it, `end if` without `;`, `x <= a` then `end`. */
 function checkTail(scan: Scan, code: readonly Code[], line: number, following: string | undefined): void {
   const last = code[code.length - 1];
   if (last?.text === '=' && code[code.length - 2]?.text === '<') {
@@ -211,6 +264,7 @@ function checkTail(scan: Scan, code: readonly Code[], line: number, following: s
     }
   }
   if (code[0]?.text === 'end' && last?.text !== ';') scan.found.push(errorOn(line, `this 'end' needs its ';'`));
+  checkAssignmentEnding(scan, code, line, following);
 }
 
 /** The first word of the next line that has any code, for `checkTail`. */

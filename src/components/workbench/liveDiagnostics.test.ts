@@ -113,6 +113,29 @@ end rtl;
     expect(first(design)).toContain("needs its ';'");
   });
 
+  it('marks an assignment that lost its semicolon when the next keyword cannot continue it', () => {
+    const design = `architecture rtl of top is
+begin
+cout <= a and b
+end rtl;
+`;
+    expect(lines(design)).toEqual([3]);
+    expect(first(design)).toContain("this assignment has no ';': 'end' cannot continue it");
+  });
+
+  it('does not read a comparison or a conditional assignment as a statement cut short', () => {
+    const design = `architecture rtl of top is
+begin
+  if a <= b then
+    y <= a when c = '1'
+      else b;
+  elsif a <= b then
+  end if;
+end rtl;
+`;
+    expect(liveMarks(file(design))).toEqual([]);
+  });
+
   it('reads a subprogram declaration without a body as no region at all', () => {
     expect(lines(`package p is
   function f (x : integer) return integer;

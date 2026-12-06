@@ -126,6 +126,19 @@ on its edge in its place, with the button that opens it again; the left one
 also carries the Simulation card's Start/Stop, which keeps a run in reach
 while the Explorer is shut. An open pane has no activity bar beside it.
 
+Below 820 px of window (`COMPACT_MAX_W` in
+[`paneLayout.ts`](./paneLayout.ts)) the three-column row cannot hold its
+panes' floors and the editor at once, so `.wb` takes `.wb--compact` and each
+side pane becomes a drawer over the editor instead of a column beside it:
+`.wb-sidepanel--overlay` anchors it to its own edge of `.wb-body` at the
+row's full width, the two vertical dividers go, and both panes start shut with
+only their activity bars showing. One drawer at a time — opening one shuts the
+other (`togglePane` in [`usePaneLayout`](./usePaneLayout.ts)) — and a drawer
+puts itself away when the student picks a file or when an overlay (Examples,
+Projects, the waveform) opens over the editor. The console's row divider stays,
+and crossing the breakpoint opens both panes again at the widths they were
+last dragged to.
+
 `SimulationCard` and `FileExplorer` are two independent white, rounded,
 drop-shadowed cards stacked inside `.wb-sidebar`'s tinted background — not
 one merged panel. Each owns its own border/radius/shadow (`.wb-simcard`,

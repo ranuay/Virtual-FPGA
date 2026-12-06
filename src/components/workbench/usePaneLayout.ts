@@ -13,10 +13,12 @@ import {
   BOARD_DEFAULT_W,
   BOARD_MIN_W,
   CHROME_W,
+  COMPACT_MAX_W,
   EDITOR_MIN_W,
   SIDEBAR_DEFAULT_W,
   SIDEBAR_MIN_W,
   collapsesAt,
+  fitDrawerPanes,
   fitSidePanes,
   loadPaneLayout,
   savePaneLayout,
@@ -95,6 +97,12 @@ export interface PaneLayoutState {
   boardMaxWidth: number;
   consoleHeight: number;
   collapsed: SidePaneFlags;
+  /**
+   * The window is too narrow for the row (paneLayout.ts's COMPACT_MAX_W), so
+   * the side panes are drawers over the editor instead of columns beside it
+   * and the dividers are gone.
+   */
+  compact: boolean;
   /** Opens a shut pane or shuts an open one, with a slide. */
   togglePane: (pane: SidePane) => void;
   /** Opens or shuts a pane, with a slide; nothing when it already is. */
@@ -114,6 +122,12 @@ export function usePaneLayout(): PaneLayoutState {
   const wbRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
+  // The window decides the layout: below COMPACT_MAX_W the row cannot fit its
+  // panes' floors, so each side pane becomes a drawer over the editor.
+  const compactQuery = `(max-width: ${COMPACT_MAX_W}px)`;
+  const [compact, setCompact] = useState(() => window.matchMedia(compactQuery).matches);
+  const compactRef = useRef(compact);
+
   // Both side panes are user-driven (drag) but always reconciled against
   // the body's actual measured width, so neither can push the other pane —
   // or itself — past the browser edge. `desiredWidth` holds the user's last
@@ -124,10 +138,12 @@ export function usePaneLayout(): PaneLayoutState {
   //
   // Everything starts from wherever it was last left (paneLayout.ts), and is
   // stored again at the end of every drag and every open or close — except
-  // that both side panes always start open: the board is what the app is
-  // for, and the Explorer (Simulation, Files) is how a student finds their
-  // way in. Either shut in an earlier session — the waveform viewer folds the
-  // Explorer away while it is open — looks like a broken page.
+  // that both side panes start open on a wide window: the board is what the
+  // app is for, and the Explorer (Simulation, Files) is how a student finds
+  // their way in. Either shut in an earlier session — the waveform viewer
+  // folds the Explorer away while it is open — looks like a broken page. A
+  // narrow window has no room for two columns at all, so it starts with both
+  // drawers shut and only their rails showing.
   const [initialLayout] = useState(() => ({
     ...loadPaneLayout({
       sidebarWidth: SIDEBAR_DEFAULT_W,
@@ -136,8 +152,8 @@ export function usePaneLayout(): PaneLayoutState {
       sidebarCollapsed: false,
       boardCollapsed: false,
     }),
-    sidebarCollapsed: false,
-    boardCollapsed: false,
+    sidebarCollapsed: compact,
+    boardCollapsed: compact,
   }));
   const desiredWidth = useRef<Record<SidePane, number>>({
     sidebar: initialLayout.sidebarWidth,
@@ -180,9 +196,13 @@ export function usePaneLayout(): PaneLayoutState {
 
   // Fits both side panes into a body `containerWidth` wide from the desired
   // widths and the collapsed flags (fitSidePanes also explains `shrinkFirst`).
+  // In the compact layout the open pane is a drawer over the editor, so it
+  // takes the row instead of a share of it.
   const applyLayout = useCallback((containerWidth: number, shrinkFirst: ShrinkFirst = 'proportional') => {
     if (containerWidth <= 0) return;
-    const fitted = fitSidePanes(containerWidth, desiredWidth.current, collapsedRef.current, shrinkFirst);
+    const fitted = compactRef.current
+      ? fitDrawerPanes(containerWidth, collapsedRef.current)
+      : fitSidePanes(containerWidth, desiredWidth.current, collapsedRef.current, shrinkFirst);
     setSidebarWidth(fitted.sidebar);
     setBoardWidth(fitted.board);
     return fitted;
@@ -205,6 +225,25 @@ export function usePaneLayout(): PaneLayoutState {
     observer.observe(el);
     return () => observer.disconnect();
   }, [applyLayout]);
+
+  // Crossing the breakpoint swaps the row for the drawers and back: entering
+  // it shuts both panes (there is no room for a column), leaving it opens them
+  // again at the widths they were left at — `desiredWidth` is untouched by
+  // the compact layout, so nothing the user dragged is lost.
+  useEffect(() => {
+    const mq = window.matchMedia(compactQuery);
+    const onChange = () => {
+      const next = mq.matches;
+      compactRef.current = next;
+      setCompact(next);
+      const nextCollapsed = { sidebar: next, board: next };
+      collapsedRef.current = nextCollapsed;
+      setCollapsedState(nextCollapsed);
+      applyLayout(bodyRef.current?.getBoundingClientRect().width ?? 0);
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [applyLayout, compactQuery]);
 
   // Clamps a requested console height between its own minimum and whatever
   // the panes above leave, and returns what it applied. The header's height
@@ -342,11 +381,15 @@ export function usePaneLayout(): PaneLayoutState {
   // behind. The panes are laid out at once for the room .wb-body will have
   // once the rail has come or gone, and fitted again to the measured room at
   // the end. An opening pane keeps its own width and the other one gives way,
-  // as in a drag.
+  // as in a drag. In the compact layout the opening pane is a drawer over the
+  // editor, so the other pane shuts rather than giving way: two drawers would
+  // sit on top of each other, and the rail the shut one leaves takes the same
+  // width back off `.wb-body`.
   const slideTimer = useRef<number | null>(null);
   const togglePane = (pane: SidePane) => {
     const opening = collapsedRef.current[pane];
     const shrinkFirst = otherPane(pane);
+    const shutsOther = compactRef.current && opening && !collapsedRef.current[shrinkFirst];
     handOffFocus(pane, opening);
     const wb = wbRef.current;
     if (wb) {
@@ -361,7 +404,9 @@ export function usePaneLayout(): PaneLayoutState {
       }, SLIDE_MS);
     }
     setPaneCollapsed(pane, !opening);
-    applyLayout(bodyWidth() + (opening ? RAIL_W : -RAIL_W), shrinkFirst);
+    if (shutsOther) setPaneCollapsed(shrinkFirst, true);
+    const railShift = (opening ? RAIL_W : -RAIL_W) - (shutsOther ? RAIL_W : 0);
+    applyLayout(bodyWidth() + railShift, shrinkFirst);
     storeLayout();
   };
 
@@ -419,6 +464,7 @@ export function usePaneLayout(): PaneLayoutState {
     boardMaxWidth: Math.max(BOARD_MIN_W, bodyWidth() - CHROME_W - EDITOR_MIN_W - (collapsed.sidebar ? 0 : SIDEBAR_MIN_W)),
     consoleHeight,
     collapsed,
+    compact,
     togglePane,
     showPane,
     setPaneWidth,

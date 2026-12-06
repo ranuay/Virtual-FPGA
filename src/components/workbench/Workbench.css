@@ -141,8 +141,12 @@
  * (usePaneLayout.ts) measures here would be that frozen sum rather than the
  * space actually available, and the reconciliation below would never see a
  * window resize.
+ *
+ * position: relative is the anchor the compact layout's drawer panes
+ * (.wb-sidepanel--overlay) are absolutely placed against.
  */
 .wb-body {
+  position: relative;
   flex: 1;
   display: flex;
   min-width: 0;
@@ -268,6 +272,15 @@
   .wb-resizer::before,
   .wb-resizer.hdl-column-divider::before { inset: 0 -10px; }
   .wb-resizer--row::before { inset: -10px 0; }
+}
+
+/*
+ * The compact layout (usePaneLayout's `compact`): the two side panes are
+ * drawers over the editor, so there is no column boundary to drag — the
+ * vertical dividers go, and the console's own divider (--row) stays.
+ */
+.wb--compact .wb-resizer:not(.wb-resizer--row) {
+  display: none;
 }
 
 /*

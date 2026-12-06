@@ -22,6 +22,13 @@ export interface SidePanelProps {
   /** The keyboard shortcut that toggles the pane, for the hide button's tooltip. */
   shortcut?: string;
   className?: string;
+  /**
+   * A drawer covering the editor instead of a column beside it — the compact
+   * layout (usePaneLayout's `compact`). The pane keeps its own width, so the
+   * slide still animates; `.wb-sidepanel--overlay` anchors it to its edge of
+   * `.wb-body` and lifts it over the editor.
+   */
+  overlay?: boolean;
   bodyClassName?: string;
   children: ReactNode;
 }
@@ -41,6 +48,7 @@ export function SidePanel({
   collapsed,
   onCollapse,
   shortcut,
+  overlay = false,
   className,
   bodyClassName,
   children,
@@ -63,7 +71,7 @@ export function SidePanel({
   return (
     <aside
       id={ids.pane}
-      className={cx('wb-sidepanel', `wb-sidepanel--${side}`, collapsed && 'is-collapsed', className)}
+      className={cx('wb-sidepanel', `wb-sidepanel--${side}`, overlay && 'wb-sidepanel--overlay', collapsed && 'is-collapsed', className)}
       style={{ width: collapsed ? 0 : width }}
       aria-label={title}
     >

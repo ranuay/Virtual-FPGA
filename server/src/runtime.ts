@@ -55,6 +55,19 @@ function killTree(child: ChildProcess): void {
   }
 }
 
+/**
+ * A terminal color/style sequence: `ESC [ … final byte` (SGR and the rest of CSI). GHDL
+ * prints its compile errors in color even when stderr is a pipe, and a line that starts
+ * with `\x1b[1m` no longer matches the editor's `file:line:column:error:` shape — the
+ * error then shows in the console as escape garbage and never reddens its line.
+ */
+const ANSI_SEQUENCE = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
+
+/** `text` as it would look on a monochrome terminal: no escape sequences. */
+export function withoutAnsi(text: string): string {
+  return text.replace(ANSI_SEQUENCE, '');
+}
+
 export function runCommand({ cmd, args, cwd, timeoutMs = DEFAULT_COMMAND_TIMEOUT_MS }: CommandOptions): Promise<CmdResult> {
   return new Promise((resolve) => {
     // Its own process group on POSIX, so a timeout reaches the tools it starts too (killTree).
@@ -72,11 +85,12 @@ export function runCommand({ cmd, args, cwd, timeoutMs = DEFAULT_COMMAND_TIMEOUT
     child.stderr.on('data', (d) => (err += d));
     child.on('error', (e) => {
       clearTimeout(timer);
-      resolve({ code: -1, out, err: err + String(e), timedOut });
+      // Stripped once the text is whole: a chunk boundary can fall inside a sequence.
+      resolve({ code: -1, out: withoutAnsi(out), err: withoutAnsi(err + String(e)), timedOut });
     });
     child.on('close', (code) => {
       clearTimeout(timer);
-      resolve({ code: code ?? -1, out, err, timedOut });
+      resolve({ code: code ?? -1, out: withoutAnsi(out), err: withoutAnsi(err), timedOut });
     });
   });
 }
@@ -124,7 +138,7 @@ export function lineSplitter(cb: (line: string) => void): (chunk: Buffer | strin
     buf += chunk;
     const lines = buf.split('\n');
     buf = lines.pop() ?? '';
-    for (const line of lines) cb(line.endsWith('\r') ? line.slice(0, -1) : line);
+    for (const line of lines) cb(withoutAnsi(line.endsWith('\r') ? line.slice(0, -1) : line));
   };
 }
 
@@ -195,7 +209,7 @@ export function createRunHandle(child: ChildProcessWithoutNullStreams): RunHandl
   }));
 
   const exitCallbacks: Array<(code: number | null, stderr: string) => void> = [];
-  child.on('close', (code) => exitCallbacks.forEach((callback) => callback(code, stderr)));
+  child.on('close', (code) => exitCallbacks.forEach((callback) => callback(code, withoutAnsi(stderr))));
 
   return {
     kill: () => terminate(child),
@@ -235,7 +249,7 @@ export function createBatchHandle(
   const done = new Promise<BatchResult>((resolve) => {
     child.on('close', (code) => {
       clearTimeout(timer);
-      resolve({ code, timedOut, stderr });
+      resolve({ code, timedOut, stderr: withoutAnsi(stderr) });
     });
   });
 

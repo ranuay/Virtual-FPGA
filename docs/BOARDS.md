@@ -88,7 +88,9 @@ and the displays off.
 **New File** (the **+** in Files) asks for a name, a language (VHDL or Verilog) and a **Board**; the new file
 declares that board's ports. Ticking **Create project** (`.hdlboard.json`) makes the name the project's and gives
 it one top file declaring the chosen board's ports, named after the project like the entity or module inside it:
-project `switchTest` gives `switchTest.vhdl` with `entity switchTest`, or `switchTest.v` with `module switchTest`.
+project `switchTest` gives `switchTest.vhd` with `entity switchTest`, or `switchTest.v` with `module switchTest`.
+`.vhd` is Vivado's own extension for a VHDL source file, and the one the app's **New File** has always written;
+the generated board top and the start-up `DE1_SoC.vhd` use it too.
 A project name that is not a legal identifier is made one (`4-bit counter` gives `top_4_bit_counter`). If Files already holds files,
 HDLBoard asks:
 

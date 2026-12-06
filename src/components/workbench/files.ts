@@ -1539,7 +1539,7 @@ endmodule
 `;
 
 export const EXAMPLE_FILES: VhdlFile[] = [
-  { id: 'de1_soc', name: 'DE1_SoC.vhdl', folder: 'vhdl', content: DE1_SOC_VHD },
+  { id: 'de1_soc', name: 'DE1_SoC.vhd', folder: 'vhdl', content: DE1_SOC_VHD },
   { id: 'blink_test', name: 'blinkTest.vhdl', folder: 'vhdl', content: BLINK_TEST_VHD },
   { id: 'key_counter_2_led', name: 'keyCouter2Led.vhdl', folder: 'vhdl', content: KEY_COUNTER_2_LED_VHD },
   { id: 'key_counter_7seg', name: 'keyCounter7Seg.vhdl', folder: 'vhdl', content: KEY_COUNTER_7SEG_VHD },
@@ -1572,4 +1572,4 @@ export const STARTER_FILES: VhdlFile[] = EXAMPLE_FILES.filter((f) => f.id === 'd
 export const DEFAULT_SHOWN_FILE = 'de1_soc';
 
 /** The top-level entity a simulation run elaborates — shown in the Simulation card. */
-export const TOP_LEVEL_ENTITY = 'DE1_SoC.vhdl';
+export const TOP_LEVEL_ENTITY = 'DE1_SoC.vhd';

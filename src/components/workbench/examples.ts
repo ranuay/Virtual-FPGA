@@ -13,7 +13,7 @@
  * ------------------------------------------------------------------ */
 
 import { EXAMPLE_FILES, STARTER_FILES, type VhdlFile } from './files';
-import { boardTopName, generateBoardTop } from '../../boards/boardTop';
+import { boardTopName, generateBoardTop, starterTopFileName } from '../../boards/boardTop';
 import { translateFromDefault, type Translation } from '../../boards/renamePorts';
 import { BUILT_IN_BOARDS, DEFAULT_BOARD } from '../../boards/boardCatalog';
 import { isDefaultShape } from '../../boards/shapeChange';
@@ -295,7 +295,7 @@ function onBoard(source: VhdlFile, board: BoardDefinition): Translation {
  * The files a fresh workspace starts with, in `board`'s port names. One whose names clash
  * with the board's stays in the Default names; the run's mismatch hint then offers the way out.
  * A board of another shape gets its generated top instead, under the same id, named
- * after the board (`Nexys_A7.vhdl`) as the entity in it (§ 5.4).
+ * after the board (`Nexys_A7.vhd`) as the entity in it (§ 5.4).
  */
 export function starterFilesFor(board: BoardDefinition): VhdlFile[] {
   if (!isDefaultShape(board.ports)) return STARTER_FILES.map((file) => generatedStarter(file, board));
@@ -305,7 +305,7 @@ export function starterFilesFor(board: BoardDefinition): VhdlFile[] {
 /** The starter top as `board`'s generated top, named after the board. */
 function generatedStarter(file: VhdlFile, board: BoardDefinition): VhdlFile {
   const name = boardTopName(board);
-  return { ...file, name: `${name}.vhdl`, content: generateBoardTop(board, 'vhdl', name) };
+  return { ...file, name: starterTopFileName(board, 'vhdl'), content: generateBoardTop(board, 'vhdl', name) };
 }
 
 /** The description of the example `fileId` is the first file of, else of `example`, which it came with. */

@@ -28,7 +28,7 @@ end and in `linuxAppImage/README.md` § Tested on. A distribution is listed as s
 
 ### 7. VHDL
 
-1. Choose the DE1-SoC board. Open the VHDL switch→LED example (or `tests/fixtures/vhdl/DE1_SoC.vhdl`), press
+1. Choose the DE1-SoC board. Open the VHDL switch→LED example (or `tests/fixtures/vhdl/DE1_SoC.vhd`), press
    **Start**. Flip SW0: LEDR0 follows.
 2. Open `blinkTest.vhdl`, **Start**: LEDR0 toggles about twice per second (250 ms per state; time it against a
    stopwatch for 10 s ≈ 20 changes). **Stop**: it stops changing at once.

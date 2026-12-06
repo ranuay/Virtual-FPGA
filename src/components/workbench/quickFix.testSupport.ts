@@ -10,15 +10,15 @@ export const ADDER_LINE = '    LEDR(3 downto 0) <= std_logic_vector(unsigned(SW(
 
 /** The DE1-SoC starter design with `LEDR <= SW;` replaced by the adder line (line 27). */
 export function starterWithAdder(): string {
-  const starter = EXAMPLE_FILES.find((file) => file.folder === 'vhdl' && file.name === 'DE1_SoC.vhdl');
-  if (starter === undefined) throw new Error('DE1_SoC.vhdl starter not found');
+  const starter = EXAMPLE_FILES.find((file) => file.folder === 'vhdl' && file.name === 'DE1_SoC.vhd');
+  if (starter === undefined) throw new Error('DE1_SoC.vhd starter not found');
   return starter.content.replace('    LEDR <= SW;', ADDER_LINE);
 }
 
 /** What GHDL printed for it, as in the bug report: one error per `unsigned`. */
 export const GHDL_OUTPUT = [
-  'DE1_SoC.vhdl:27:42:error: no declaration for "unsigned"',
+  'DE1_SoC.vhd:27:42:error: no declaration for "unsigned"',
   ADDER_LINE,
   '                                         ^',
-  'DE1_SoC.vhdl:27:69:error: no declaration for "unsigned"',
+  'DE1_SoC.vhd:27:69:error: no declaration for "unsigned"',
 ].join('\n');

@@ -175,7 +175,7 @@ describe('parseDiagnostics', () => {
     expect(parseDiagnostics(fixture.ICARUS_DE1_MISSING_SEMICOLON).map((d) => d.line)).toEqual([23, 19]);
   });
 
-  test('T-14: DE1_SoC.vhdl gives line 27 with its continuation', () => {
+  test('T-14: DE1_SoC.vhd gives line 27 with its continuation', () => {
     const found = parseDiagnostics(fixture.GHDL_DE1_MISSING_SEMICOLON);
     expect(found.map((d) => [d.line, d.details])).toEqual([[27, ['(found: an identifier)']]]);
   });

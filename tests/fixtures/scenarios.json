@@ -12,7 +12,7 @@
       "id": "de1_soc",
       "mode": "board",
       "top": "DE1_SoC",
-      "files": { "vhdl": "DE1_SoC.vhdl", "verilog": "DE1_SoC.v" },
+      "files": { "vhdl": "DE1_SoC.vhd", "verilog": "DE1_SoC.v" },
       "steps": [
         { "name": "starts with all LEDs off and blank displays", "expect": { "ledr": "0000000000", "hex": "blank" } },
         { "name": "LEDR follows SW", "sw": "1010101010", "key": "1111", "expect": { "ledr": "1010101010", "hex": "blank" } },

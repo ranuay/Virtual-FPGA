@@ -278,7 +278,7 @@ export function withDescriptionForDownload(project: OpenProject): OpenProject {
   return project.description.trim() === '' ? { ...project, description: UNSET_DESCRIPTION } : project;
 }
 
-/** What the start-up files (DE1_SoC.vhdl, DE1_SoC.v) are for, in the Default project's file list. */
+/** What the start-up files (DE1_SoC.vhd, DE1_SoC.v) are for, in the Default project's file list. */
 export const STARTER_FILE_DESCRIPTION = 'Displays the switch states on the LEDs';
 
 /**

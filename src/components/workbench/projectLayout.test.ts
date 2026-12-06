@@ -269,7 +269,7 @@ describe('keeping track of places on disk', () => {
 
 describe('the Default project: the workspace when no other project is open', () => {
   const files = [
-    { name: 'DE1_SoC.vhdl', content: '-- vhdl' },
+    { name: 'DE1_SoC.vhd', content: '-- vhdl' },
     { name: 'DE1_SoC.v', content: '// v' },
   ];
 
@@ -277,8 +277,8 @@ describe('the Default project: the workspace when no other project is open', () 
     const p = defaultProject(files, 'default');
     const json = JSON.parse(projectFileText(p, files.map((f) => f.name)));
     expect([json.name, json.description, json.sourceDirectory, json.projectDirectory]).toEqual(['Default', '', 'src', 'default']);
-    expect(json.files.map((f: { name: string }) => f.name)).toEqual(['DE1_SoC.vhdl', 'DE1_SoC.v']);
-    expect(targetPathOf(p, 'DE1_SoC.vhdl')).toBe('default/src/DE1_SoC.vhdl');
+    expect(json.files.map((f: { name: string }) => f.name)).toEqual(['DE1_SoC.vhd', 'DE1_SoC.v']);
+    expect(targetPathOf(p, 'DE1_SoC.vhd')).toBe('default/src/DE1_SoC.vhd');
   });
 
   it('is downloaded as "Not set yet" while its description is empty, and keeps one it was given', () => {
@@ -296,7 +296,7 @@ describe('the Default project: the workspace when no other project is open', () 
 
   it('keeps the descriptions of a project just closed', () => {
     const rows = projectEntries(defaultProject([...files, { name: 'a.vhd', content: '' }], 'default', { 'a.vhd': 'Mine', 'de1_soc.v': 'Edited' }), [
-      'DE1_SoC.vhdl',
+      'DE1_SoC.vhd',
       'DE1_SoC.v',
       'a.vhd',
     ]);

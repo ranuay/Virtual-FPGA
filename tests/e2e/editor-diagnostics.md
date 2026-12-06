@@ -13,7 +13,7 @@ DOM hooks: `.wb-editor__line.is-error`, `.wb-editor__gutter-line.is-error[title]
 
 | Id | Case | Expected | Result |
 |---|---|---|---|
-| E-D1 | In `DE1_SoC.vhdl` delete the `;` of `LEDR <= SW;` (line 27), Start | console as before; that line tinted red; gutter ✕ with the GHDL message in its tooltip; inline message; caret on that line; tab dot; status text names the error | faked backend only (2026-09-29); the real GHDL 5.0.1 and 6.0.0 frame equals A.7 and marks line 27, checked without the UI (2026-09-30) |
+| E-D1 | In `DE1_SoC.vhd` delete the `;` of `LEDR <= SW;` (line 27), Start | console as before; that line tinted red; gutter ✕ with the GHDL message in its tooltip; inline message; caret on that line; tab dot; status text names the error | faked backend only (2026-09-29); the real GHDL 5.0.1 and 6.0.0 frame equals A.7 and marks line 27, checked without the UI (2026-09-30) |
 | E-D2 | then type one character anywhere in the file | all markers of the file gone | faked backend only |
 | E-D3 | recreate E-D1, then **click** in the text (no typing) | markers gone | faked backend only |
 | E-D4 | recreate E-D1, then click a **line number** | markers gone | faked backend only |

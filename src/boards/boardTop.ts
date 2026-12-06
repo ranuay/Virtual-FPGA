@@ -239,7 +239,8 @@ export function generateEmptyBoardTop(board: BoardDefinition, language: TopLangu
     ...vhdlPortLines(ports), '    );', 'end entity;', '', `architecture rtl of ${name} is`, 'begin', '', 'end architecture;', ''].join('\n');
 }
 
-const FILE_EXTENSION: Readonly<Record<TopLanguage, string>> = { vhdl: '.vhdl', verilog: '.v' };
+/** `.vhd` is what Vivado writes for a VHDL source file, and what New File has always used. */
+const FILE_EXTENSION: Readonly<Record<TopLanguage, string>> = { vhdl: '.vhd', verilog: '.v' };
 
 /** The Default board's top keeps the starter files' name: `Default` is a Verilog keyword. */
 const DEFAULT_BOARD_TOP = 'DE1_SoC';
@@ -289,8 +290,8 @@ export function projectTopName(projectName: string, board: BoardDefinition): str
 
 /**
  * A free file name for a top file on `board`, named as the entity or module inside it:
- * after the project when `projectName` is given (`Traffic_light.vhdl`), else after the
- * board (`Nexys_A7.vhdl`); then `_2` when that is taken (ignoring case).
+ * after the project when `projectName` is given (`Traffic_light.vhd`), else after the
+ * board (`Nexys_A7.vhd`); then `_2` when that is taken (ignoring case).
  */
 export function starterTopFileName(board: BoardDefinition, language: TopLanguage, { takenNames = [], projectName }: StarterTopNaming = {}): string {
   const stem = projectName === undefined ? boardTopName(board) : projectTopName(projectName, board);

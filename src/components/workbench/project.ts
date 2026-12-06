@@ -7,6 +7,9 @@ export const APP_NAME = 'ACSL Virtual FPGA Lab';
 /** The one-liner that follows the name — title bar, README, installer. */
 export const APP_TAGLINE = 'VHDL on a virtual Nexys A7, from RTL to a programmed board';
 
+/** The laboratory's own site: the course material, the handbook, and the palette this app is drawn with. */
+export const LAB_URL = 'https://fpga.acsl.my.id/';
+
 /** The project's GitHub repository, `owner/name`: its page and its API address (latestRelease.ts) both follow it. */
 export const REPO_PATH = 'rlangoy/HDLBoard';
 

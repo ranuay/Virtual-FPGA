@@ -7,7 +7,7 @@ Run after changing `verilogHighlight.ts`, `highlight.ts` or the `wb-tok-*` colou
 
 ## Prerequisites
 
-- `npm run build`, then `npx vite preview --port 4173`; open `http://localhost:4173/`.
+- `npm run build`, then `npx vite preview --port 4173`; open `http://localhost:4173/#/lab`.
 
 ## Steps
 

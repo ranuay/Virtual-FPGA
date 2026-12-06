@@ -9,7 +9,7 @@ Run after changing the Files panel, the pane headers, the file menu, `fileRows.t
 ## Prerequisites
 
 - `npm run dev` from the repo root and the backend (`server`, `npm start`, with `GHDL_DIR`
-  and `IVERILOG_DIR` set); open `http://localhost:5173/`.
+  and `IVERILOG_DIR` set); open `http://localhost:5173/#/lab`.
 
 ## Steps
 

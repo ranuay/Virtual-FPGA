@@ -995,7 +995,7 @@ and the backend (`cd server && npm run dev`, with `ghdl` on `PATH` and
 | Tool | Used for |
 |---|---|
 | `tabs_context_mcp`, `tabs_create_mcp`, `tabs_close_mcp` | Its own tab, created at the start and closed at the end |
-| `navigate` | `http://localhost:5173/` (or the address of a served build) |
+| `navigate` | `http://localhost:5173/#/lab` (or that hash on the address of a served build) |
 | `find` / `read_page` | Locate elements and confirm the selectors below at the start of every run |
 | `javascript_tool` | Assertions (DOM reads), the drop helper, the in-page timing sampler |
 | `file_upload` | The hidden `<input type=file>` — **never click it** (a native picker the extension cannot see) |

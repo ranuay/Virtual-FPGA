@@ -117,6 +117,11 @@ const NEW_CODE = [
   // The board drawn as its PCB (PRD.md § 4.7).
   'src/components/workbench/boardCanvas/**/*.ts',
   'src/components/workbench/boardCanvas/**/*.tsx',
+  // The landing page in front of the workbench, and the hash that picks a page.
+  'src/components/home/**/*.ts',
+  'src/components/home/**/*.tsx',
+  'src/routes.ts',
+  'src/routes.test.ts',
 ];
 
 const MAX_FUNCTION_LINES = 40;

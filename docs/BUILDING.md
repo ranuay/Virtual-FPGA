@@ -100,8 +100,8 @@ $env:IVERILOG_DIR = "$PWD\..\winInstaller\vendor\iverilog"   # only needed for V
 npm start
 ```
 
-Open `http://localhost:5173/`. The backend listens on
-`ws://localhost:9010/hdlsim`.
+Open `http://localhost:5173/`: the landing page, whose **Open the workbench** goes to
+`http://localhost:5173/#/lab`. The backend listens on `ws://localhost:9010/hdlsim`.
 
 **Always start the frontend with `npm run dev` from the repository root.**
 Don't run `node node_modules/vite/bin/vite.js` or `npx vite` from another
@@ -134,8 +134,9 @@ npm run build
 npx vite preview --port 8123 --host
 ```
 
-The page you land on is the workbench. The static component gallery is at the
-`#gallery` hash, e.g. `http://localhost:5173/#gallery`.
+The page you land on is the landing page; the workbench is at the `#/lab` hash
+(`http://localhost:5173/#/lab`). The static component gallery is at `#gallery`, e.g.
+`http://localhost:5173/#gallery`.
 
 Both servers bind to `0.0.0.0`, so another device on the network can open
 `http://<host-ip>:5173/` with no configuration change.

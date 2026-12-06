@@ -84,7 +84,8 @@ node server/dist/server.js          # terminal 1
 npx vite preview --port 5173 --host # terminal 2
 ```
 
-Open `http://localhost:5173/`, load a sample design, press Start.
+Open `http://localhost:5173/#/lab` (the landing page's **Open the workbench**), load a sample
+design, press Start.
 
 Record **every** failure, not just the first. Expected first failure is
 `ENOENT: mkfifo` from `session.ts:288` (plan F1). Also probe explicitly:

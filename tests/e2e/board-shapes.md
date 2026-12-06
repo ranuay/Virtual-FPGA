@@ -3,7 +3,8 @@
 
 # Manual check: board shapes (docs/board_io_v2_spec.md § 12.3)
 
-Run the dev server and the backend (with `IVERILOG_DIR` set for Verilog).
+Run the dev server and the backend (with `IVERILOG_DIR` set for Verilog), and open
+`http://localhost:5173/#/lab`.
 
 1. Select each board in Settings › Board. The Board pane shows its parts and fits the pane: Default and DE1-SoC
    10/4/10/6; DE10-Lite 2 keys and 8-bit displays; Basys 3 16 switches, a button cross, 16 LEDs, 4 digits;

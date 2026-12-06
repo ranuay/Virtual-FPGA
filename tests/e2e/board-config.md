@@ -10,7 +10,7 @@ or the backend's `boardPorts.ts` / `boardFrame.ts` (docs/board_io_config_spec.md
 ## Prerequisites
 
 - `npm run dev` from the repo root and the backend (`server`, `npm start`, with `IVERILOG_DIR` set for
-  Verilog); open `http://localhost:5173/`.
+  Verilog); open `http://localhost:5173/#/lab` (the landing page's **Open the workbench**).
 - For step 1, a browser profile without HDLBoard's site data, or remove `hdlboard.board.v1` from
   localStorage (put back what was there afterwards).
 

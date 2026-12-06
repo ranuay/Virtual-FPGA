@@ -10,7 +10,7 @@ Run after changing `signalOrder.ts`, `rowDragGesture.ts`, `useReorder.ts`,
 ## Prerequisites
 
 - `npm run dev` from the repo root and the backend (`server`, `npm start`); open
-  `http://localhost:5173/`.
+  `http://localhost:5173/#/lab`.
 - Open Project with `tests/fixtures/waveform/wave-reorder.hdlboard.json` together with
   `public/projects/adder-and-counter/adder4.vhd` and `adder4_tb.vhdl`.
 

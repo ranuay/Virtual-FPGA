@@ -33,7 +33,9 @@ Run after changing `tbDetect/`, `editorView.ts`, `editorSplit.ts`, `useTestbench
 7. While a pane's run goes, the other pane's Play is greyed out with "Stop the simulation first".
 8. Narrow the window (or open Explorer and board wide) until the editor column is under
    405 px: one pane shows, Both is disabled with the "Too narrow" tooltip, TB/RTL toggle.
-   Widen again: both panes return.
+   Widen again: both panes return. Below 820 px the panes become drawers
+   (tests/e2e/compact-layout.md), so the editor is the full row and this step is reached
+   from above that breakpoint.
 9. Keyboard only: Tab to the view switch (arrows move it), the pane headers, and the divider
    (arrows 2 %, Shift 10 %, Home/End, double-click 50 %, Enter collapses the TB pane and
    focuses the switch). Alt+PageDown / Alt+PageUp cycle TB regions.

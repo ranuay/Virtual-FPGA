@@ -44,6 +44,32 @@ export interface SidePaneWidths {
 export type SidePaneFlags = Record<SidePane, boolean>;
 
 /**
+ * The window width under which the three-column row stops being usable. The
+ * panes' own floors already need 208 + 200 + 200 + the two handles (618 px) of
+ * the body — the window minus its two 44 px rails — before the editor gets a
+ * single pixel, and a body at that sum leaves it exactly its 200 px minimum
+ * between two minimum-width panes. Below 820 px of window (a phone, a phone on
+ * its side, a portrait tablet) the side panes become full-width drawers over
+ * the editor instead (usePaneLayout's `compact`), which is what keeps the
+ * editor readable there; above it the row has room to be dragged.
+ */
+export const COMPACT_MAX_W = 820;
+
+/**
+ * The widths the side panes render at in the compact layout: an open pane is a
+ * drawer over the editor, so it takes the whole row, and a shut one takes
+ * nothing (only its activity rail is left). There is no room for two drawers
+ * at once, so opening one shuts the other — `fitSidePanes`' arithmetic, which
+ * budgets a column for each, does not apply here.
+ */
+export function fitDrawerPanes(containerWidth: number, collapsed: SidePaneFlags): SidePaneWidths {
+  return {
+    sidebar: collapsed.sidebar ? 0 : containerWidth,
+    board: collapsed.board ? 0 : containerWidth,
+  };
+}
+
+/**
  * Which pane gives way when both requested widths don't fit alongside the
  * editor's minimum:
  * - 'sidebar' / 'board': that pane gives way first — during a drag, the one

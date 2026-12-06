@@ -5,9 +5,11 @@ import { describe, expect, test } from 'vitest';
 import {
   BOARD_MIN_W,
   CHROME_W,
+  COMPACT_MAX_W,
   EDITOR_MIN_W,
   SIDEBAR_MIN_W,
   collapsesAt,
+  fitDrawerPanes,
   fitSidePanes,
   parsePaneLayout,
   type PaneLayout,
@@ -56,6 +58,24 @@ describe('fitSidePanes', () => {
       sidebar: 320,
       board: 700,
     });
+  });
+});
+
+describe('fitDrawerPanes', () => {
+  test('an open drawer takes the row instead of a column', () => {
+    // 420 px of body is below every pane's floor in the row layout.
+    expect(fitDrawerPanes(420, { sidebar: false, board: true })).toEqual({ sidebar: 420, board: 0 });
+    expect(fitDrawerPanes(420, { sidebar: true, board: false })).toEqual({ sidebar: 0, board: 420 });
+  });
+
+  test('both shut leaves only the rails', () => {
+    expect(fitDrawerPanes(420, { sidebar: true, board: true })).toEqual({ sidebar: 0, board: 0 });
+  });
+
+  test('the breakpoint sits above what the row layout needs for its floors', () => {
+    // Below the sum the row gives the editor nothing at all; the compact
+    // layout has to take over before the row gets that far.
+    expect(COMPACT_MAX_W).toBeGreaterThan(SIDEBAR_MIN_W + BOARD_MIN_W + EDITOR_MIN_W + CHROME_W);
   });
 });
 

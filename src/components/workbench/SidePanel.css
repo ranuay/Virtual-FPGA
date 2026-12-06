@@ -24,6 +24,28 @@
   justify-content: flex-end;
 }
 
+/*
+ * The compact layout (usePaneLayout's `compact`): the pane is a drawer over
+ * the editor, anchored to its own edge of .wb-body and as wide as the row, so
+ * the editor keeps the full width on a phone. It still collapses to width 0
+ * towards that edge, which is where its rail's Show button sits.
+ */
+.wb-sidepanel--overlay {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 6;
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.28);
+}
+
+.wb-sidepanel--overlay.wb-sidepanel--left {
+  left: 0;
+}
+
+.wb-sidepanel--overlay.wb-sidepanel--right {
+  right: 0;
+}
+
 .wb-sidepanel__inner {
   flex: none;
   box-sizing: border-box;

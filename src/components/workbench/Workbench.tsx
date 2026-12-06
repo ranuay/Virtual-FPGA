@@ -430,7 +430,7 @@ export function Workbench() {
   // The pane geometry: side pane widths, which panes are shut, the console's
   // height, and the dividers and shortcuts that change them.
   const layout = usePaneLayout();
-  const { collapsed, togglePane, showPane } = layout;
+  const { collapsed, compact, togglePane, showPane } = layout;
 
   const [boardLayout, setBoardLayout] = useState(loadBoardLayout);
   useEffect(() => subscribeBoardLayout(setBoardLayout), []);
@@ -647,10 +647,22 @@ export function Workbench() {
   );
 
   // Opening a file is a pair-change event: its testbench or design may join it (§ 4.3).
+  // In the compact layout the Files list is a drawer over the editor, so the pick
+  // also puts the drawer away — the student came to see the code.
   const handleOpenFile = (id: string) => navigate(() => {
     setOverlay(null);
     tb.showFile(id, 'open');
+    if (compact) showPane('sidebar', false);
   });
+
+  // In the compact layout a side pane covers the editor, so an overlay that
+  // opens over the editor (Examples, Projects, the board's settings, the
+  // waveform) would be hidden under a drawer: the drawer steps aside first.
+  useEffect(() => {
+    if (!compact || overlay === null) return;
+    showPane('sidebar', false);
+    showPane('board', false);
+  }, [compact, overlay]);
 
   // A pick in a pane header's file menu: as a click in Files, then the caret goes to its code.
   const handlePickFile = (id: string) => navigate(() => {
@@ -1729,7 +1741,10 @@ export function Workbench() {
     paneRun,
     onCreateTestbench: handleCreateTestbench,
     // A testbench beside its design needs the room, and does not drive the board; a design on its own does.
+    // That is a column's argument: in the compact layout the board is a drawer over the editor, and
+    // opening a design file must not slide one over the code the student just asked for.
     onViewChosen: (view) => {
+      if (compact) return;
       if (view === 'both') showPane('board', false);
       else if (view === 'rtl') showPane('board', true);
     },
@@ -1891,7 +1906,7 @@ export function Workbench() {
 
   return (
     <div
-      className="wb"
+      className={compact ? 'wb wb--compact' : 'wb'}
       ref={layout.wbRef}
       style={{ '--wb-console-h': `${layout.consoleHeight}px` } as CSSProperties}
     >
@@ -2091,6 +2106,7 @@ export function Workbench() {
             collapsed={collapsed.sidebar}
             onCollapse={() => togglePane('sidebar')}
             shortcut={PANE_SHORTCUT.sidebar}
+            overlay={compact}
             className="wb-sidebar"
             bodyClassName="wb-sidebar__content"
           >
@@ -2251,6 +2267,7 @@ export function Workbench() {
             collapsed={collapsed.board}
             onCollapse={() => togglePane('board')}
             shortcut={PANE_SHORTCUT.board}
+            overlay={compact}
             className="wb-right"
             bodyClassName="wb-right__content"
           >

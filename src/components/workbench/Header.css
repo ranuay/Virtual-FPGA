@@ -41,6 +41,12 @@
   font-weight: 700;
   letter-spacing: -0.01em;
   white-space: nowrap;
+  /* The title and the tagline are both nowrap, so on a phone they would run
+     under the actions rather than shorten; min-width: 0 lets the flex item
+     shrink and the ellipsis do the shortening. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wb-header__tagline {
@@ -53,6 +59,12 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* On a phone the tagline is the first thing to go: the title has to fit
+   beside the actions, and "Virtual FPGA Lab" is what names the app. */
+.wb--compact .wb-header__tagline {
+  display: none;
 }
 
 .wb-header__actions {

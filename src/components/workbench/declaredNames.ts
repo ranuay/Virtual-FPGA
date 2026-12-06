@@ -16,10 +16,14 @@
 import { tokenizeVhdlLine, type Token } from './vhdlHighlight';
 import { isReservedWord } from './vhdlWords';
 
-/** The next word after each of these is the name it declares: `signal counter`, `architecture rtl`. */
+/**
+ * The next word after each of these is the name it declares: `signal counter`,
+ * `architecture rtl`, and the loop parameter in `for i in 0 to 3 loop` (which the
+ * loop body may use). `wait for 10 ns` declares nothing: a number is not a name.
+ */
 const DECLARING_KEYWORDS: ReadonlySet<string> = new Set([
   'signal', 'constant', 'variable', 'entity', 'architecture', 'component', 'type', 'subtype',
-  'function', 'procedure', 'package', 'alias', 'file',
+  'function', 'procedure', 'package', 'alias', 'file', 'for',
 ]);
 /** `package body pkg is`: the name comes one word later. */
 const BODY = 'body';

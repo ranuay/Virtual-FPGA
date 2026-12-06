@@ -4,13 +4,16 @@
  * (docs/editor_diagnostics_implementation_plan.md § 1, D8). Each test below is one
  * structural mistake a student actually makes, and one clean design that must stay quiet:
  * a checker that reddens correct handout code would be worse than no checker at all.
+ *
+ * These read `structureMarks`, the half that judges the file's own shape; the names
+ * it uses are `nameCheck.test.ts`, and `liveMarks` is both halves on one line.
  */
 import { describe, expect, it } from 'vitest';
-import { liveMarks, withLiveMarks, type LiveFile } from './liveDiagnostics';
+import { liveMarks, structureMarks, withLiveMarks, type LiveFile } from './liveDiagnostics';
 
 const file = (content: string, name = 'design.vhd'): LiveFile => ({ id: 'f1', name, content });
-const lines = (content: string): number[] => liveMarks(file(content)).map((mark) => mark.line);
-const first = (content: string): string => liveMarks(file(content))[0]?.messages[0]?.message ?? '';
+const lines = (content: string): number[] => structureMarks(file(content)).map((mark) => mark.line);
+const first = (content: string): string => structureMarks(file(content))[0]?.messages[0]?.message ?? '';
 
 /** The chapter 7 ALU as the Examples pane ships it: entity, a component, a case, a process. */
 const CLEAN = `library IEEE;
@@ -49,9 +52,9 @@ end process;
 end Behavioral;
 `;
 
-describe('liveMarks', () => {
+describe('structureMarks', () => {
   it('leaves the handout ALU alone', () => {
-    expect(liveMarks(file(CLEAN))).toEqual([]);
+    expect(structureMarks(file(CLEAN))).toEqual([]);
   });
 
   it('marks a string literal that never closes, on its own line', () => {
@@ -87,7 +90,7 @@ when others => x <= '0';
 end if;
 end rtl;
 `;
-    expect(liveMarks(file(design)).map((mark) => [mark.line, mark.messages[0]?.message])).toEqual([
+    expect(structureMarks(file(design)).map((mark) => [mark.line, mark.messages[0]?.message])).toEqual([
       [3, "this 'case' is never closed: no 'end case;' below it"],
       [5, "'end if;' does not close the 'case' opened on line 3"],
     ]);
@@ -133,7 +136,7 @@ begin
   end if;
 end rtl;
 `;
-    expect(liveMarks(file(design))).toEqual([]);
+    expect(structureMarks(file(design))).toEqual([]);
   });
 
   it('reads a subprogram declaration without a body as no region at all', () => {
@@ -162,7 +165,7 @@ end rtl;
   });
 
   it('has nothing to say about Verilog', () => {
-    expect(liveMarks(file('module m; endmodule\n', 'design.v'))).toEqual([]);
+    expect(structureMarks(file('module m; endmodule\n', 'design.v'))).toEqual([]);
   });
 
   it('reports the deepest region that never closes, not every enclosing one', () => {
@@ -173,14 +176,40 @@ begin
 if a = b then
   x <= '1';
 `;
-    expect(liveMarks(file(design)).map((mark) => [mark.line, mark.messages[0]?.message])).toEqual(
+    expect(structureMarks(file(design)).map((mark) => [mark.line, mark.messages[0]?.message])).toEqual(
       [[5, expect.stringContaining("'if' is never closed")]],
     );
   });
 });
 
+describe('liveMarks', () => {
+  it('puts what a line\'s shape says and the names it uses on one mark', () => {
+    const marks = liveMarks(file(`architecture rtl of top is
+begin
+  x <= a);
+end rtl;
+`));
+    expect(marks.map((mark) => mark.line)).toEqual([3]);
+    expect(marks[0]?.messages.map((message) => message.message)).toEqual([
+      expect.stringContaining("no '(' is open"),
+      expect.stringContaining('`x` is not declared'),
+      expect.stringContaining('`a` is not declared'),
+    ]);
+  });
+});
+
 describe('withLiveMarks', () => {
   const broken = file('x <= a);\n');
+  const clean = file(`library ieee;
+use ieee.std_logic_1164.all;
+entity gate is
+    port (a, b : in std_logic; y : out std_logic);
+end entity;
+architecture rtl of gate is
+begin
+    y <= a and b;
+end architecture;
+`);
 
   it('keeps a run verdict where the run already spoke about the file', () => {
     const run = { f1: [{ line: 9, severity: 'error' as const, messages: [{ severity: 'error' as const, message: 'GHDL said so', details: [] }] }] };
@@ -188,7 +217,7 @@ describe('withLiveMarks', () => {
   });
 
   it('fills a file the run has not spoken about, and leaves a clean one out', () => {
-    const marks = withLiveMarks({}, [broken, { ...file(CLEAN), id: 'f2' }]);
+    const marks = withLiveMarks({}, [broken, { ...clean, id: 'f2' }]);
     expect(Object.keys(marks)).toEqual(['f1']);
     expect(marks.f1?.map((mark) => mark.line)).toEqual([1]);
   });

@@ -67,6 +67,10 @@ const NEW_CODE = [
   // The live structural check of the editor (docs/editor_diagnostics_implementation_plan.md § 1, D8).
   'src/components/workbench/liveDiagnostics.ts',
   'src/components/workbench/liveDiagnostics.test.ts',
+  // The live name and index check, and the declarations it reads (§ 1, D9).
+  'src/components/workbench/nameCheck.ts',
+  'src/components/workbench/nameCheck.test.ts',
+  'src/components/workbench/declaredNames.ts',
   // Bouncy pushbuttons (contact bounce as timed STIM steps).
   'src/components/Pushbuttons/bounce.ts',
   'src/components/Pushbuttons/bounce.test.ts',

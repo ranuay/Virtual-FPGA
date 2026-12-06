@@ -111,6 +111,21 @@ export function hintLines(lines: readonly LineDiagnostic[]): ReadonlyMap<number,
   return hints;
 }
 
+/**
+ * A flat list of marks as the editor draws it: one entry per line, in line order,
+ * each line's messages as they arrived. Two passes that mark the same line give
+ * one mark with both messages, not two marks on one line.
+ */
+export function groupByLine(marks: Iterable<LineDiagnostic>): LineDiagnostic[] {
+  const byLine = new Map<number, LineMessage[]>();
+  for (const mark of marks) {
+    byLine.set(mark.line, [...(byLine.get(mark.line) ?? []), ...mark.messages]);
+  }
+  return [...byLine.entries()]
+    .sort(([left], [right]) => left - right)
+    .map(([line, messages]) => lineWith(line, messages));
+}
+
 function isDuplicate(messages: readonly LineMessage[], candidate: LineMessage): boolean {
   return messages.some((m) => m.severity === candidate.severity && m.message === candidate.message);
 }

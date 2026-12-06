@@ -59,7 +59,7 @@ describe('GhdlEngine.prepare', { skip: ghdl.skip }, () => {
   });
 
   test('plans a board run of the generated testbench for a design with board ports', async (t) => {
-    const result = await prepare(t, [fixtureFile('DE1_SoC.vhdl')], 'DE1_SoC.vhdl');
+    const result = await prepare(t, [fixtureFile('DE1_SoC.vhd')], 'DE1_SoC.vhd');
     assert.ok(result.ok);
     assert.equal(result.plan.mode, 'board');
     assert.equal(result.plan.runTarget, 'hdl_board_tb');
@@ -72,7 +72,7 @@ describe('GhdlEngine.prepare', { skip: ghdl.skip }, () => {
   });
 
   test('polls finely when the design declares CLOCK_50', async (t) => {
-    const result = await prepare(t, [fixtureFile('DE1_SoC.vhdl')], 'DE1_SoC.vhdl');
+    const result = await prepare(t, [fixtureFile('DE1_SoC.vhd')], 'DE1_SoC.vhd');
     assert.ok(result.ok);
     assert.deepEqual(result.plan.timing, TIMING_WITH_CLOCK_50);
   });
@@ -93,8 +93,8 @@ describe('GhdlEngine.prepare', { skip: ghdl.skip }, () => {
 
   test('writes the project’s files into the session directory', async (t) => {
     const dir = newDir(t);
-    await ghdlEngine.prepare({ board: DEFAULT_BOARD_IO, dir, files: [fixtureFile('DE1_SoC.vhdl')], topFile: 'DE1_SoC.vhdl' });
-    assert.ok(existsSync(join(dir, 'DE1_SoC.vhdl')));
+    await ghdlEngine.prepare({ board: DEFAULT_BOARD_IO, dir, files: [fixtureFile('DE1_SoC.vhd')], topFile: 'DE1_SoC.vhd' });
+    assert.ok(existsSync(join(dir, 'DE1_SoC.vhd')));
   });
 
   test('reports a syntax error as an analyze failure naming the file', async (t) => {
@@ -144,14 +144,14 @@ end architecture;
   });
 
   test('runs a design with an extra output, left open, and warns that the board does not show it', async (t) => {
-    const withDummy = readFixture('vhdl', 'DE1_SoC.vhdl')
+    const withDummy = readFixture('vhdl', 'DE1_SoC.vhd')
       .replace(/(HEX5_N\s*:\s*out std_logic_vector\(6 downto 0\))/, '$1;\n        Dummy    : out std_logic_vector(9 downto 0)')
       .replace(/^(\s*LEDR <= SW;)$/m, '$1\n    Dummy <= SW;');
     assert.match(withDummy, /Dummy <= SW;/);
-    const result = await prepare(t, [{ name: 'DE1_SoC.vhdl', content: withDummy }], 'DE1_SoC.vhdl');
+    const result = await prepare(t, [{ name: 'DE1_SoC.vhd', content: withDummy }], 'DE1_SoC.vhd');
     assert.ok(result.ok);
     assert.equal(result.plan.messages.length, 2);
-    assert.match(result.plan.messages[1] ?? '', /^Warning: `Dummy` \(DE1_SoC\.vhdl, line \d+\) is not a board output, so the board does not show it\./);
+    assert.match(result.plan.messages[1] ?? '', /^Warning: `Dummy` \(DE1_SoC\.vhd, line \d+\) is not a board output, so the board does not show it\./);
   });
 
   test('reports an extra input it cannot hold at 0 on its own declaration', async (t) => {

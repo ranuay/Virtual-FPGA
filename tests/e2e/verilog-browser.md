@@ -10,7 +10,7 @@ Executed by Claude through the Claude-in-Chrome extension (plan § 7.7). No scri
 - Frontend: `npx vite --port 5173 --strictPort`
 - Backend: `cd server && npm run build`, then `node dist/server.js` with `ghdl` on `PATH` and
   `IVERILOG_DIR=<repo>\winInstaller\vendor\iverilog` (absolute, backslashes) set.
-- A fresh tab on `http://localhost:5173/`.
+- A fresh tab on `http://localhost:5173/#/lab`.
 
 ## Helpers (paste with `javascript_tool`)
 

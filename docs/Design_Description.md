@@ -148,9 +148,11 @@ UI/
 └─ src/
    ├─ main.tsx
    ├─ index.css                 gallery page only — not part of any component
-   ├─ App.tsx                   picks Workbench, or the gallery at #gallery
+   ├─ routes.ts                 the hash → page map: #/lab is the workbench, #gallery the QA page
+   ├─ App.tsx                   picks the landing page, Workbench at #/lab, or the gallery at #gallery
    ├─ ComponentGallery.tsx      every component/state — the § 7 QA page
    └─ components/
+      ├─ home/                  the landing page in front of the workbench (LandingPage.tsx)
       ├─ board/                 shared by every group
       │  ├─ index.ts            public surface of the shared layer
       │  ├─ tokens.css          all design tokens (.pb-ui)
@@ -1053,8 +1055,9 @@ HDLBoard/
 │  └─ electron/                 Electron shell, its own standalone project
 └─ src/
    ├─ main.tsx, index.css
-   ├─ App.tsx                   Workbench, or the gallery at #gallery
+   ├─ routes.ts                 hash → page: #/lab is the workbench, #gallery the QA page
+   ├─ App.tsx                   the landing page, Workbench at #/lab, or the gallery at #gallery
    ├─ ComponentGallery.tsx      every component/state, for visual checks
-   └─ components/               board/, Switches/, Leds/, Pushbuttons/,
-                                SevenSegment/, workbench/
+   └─ components/               home/ (the landing page), board/, Switches/, Leds/,
+                                Pushbuttons/, SevenSegment/, workbench/
 ```

@@ -9,7 +9,7 @@ Run after changing `tbDetect/`, `editorView.ts`, `editorSplit.ts`, `useTestbench
 ## Prerequisites
 
 - `npm run dev` from the repo root and the backend (`server`, `npm start`, with `GHDL_DIR`
-  and `IVERILOG_DIR` set); open `http://localhost:5173/`.
+  and `IVERILOG_DIR` set); open `http://localhost:5173/#/lab`.
 - Drop `tests/fixtures/tbdetect/vhdl/counter.vhd`, `counter_tb.vhd` and `alu_with_tb.vhd`
   on the editor.
 

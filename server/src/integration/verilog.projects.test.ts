@@ -138,14 +138,14 @@ describe('Verilog path — projects', { skip: icarus.skip }, () => {
       await client.untilState((state) => state.ledr === '0000011111');
     }));
 
-  test('I-X2: one run mixing .v and .vhdl files is refused with a message naming the mismatch', () =>
+  test('I-X2: one run mixing .v and .vhd files is refused with a message naming the mismatch', () =>
     withSession(async (client) => {
       const files = [
         { name: 'DE1_SoC.v', content: readFixture('verilog', 'DE1_SoC.v') },
-        { name: 'DE1_SoC.vhdl', content: readFixture('vhdl', 'DE1_SoC.vhdl') },
+        { name: 'DE1_SoC.vhd', content: readFixture('vhdl', 'DE1_SoC.vhd') },
       ];
       const frame = await errorOf(client, files, 'DE1_SoC.v');
       assert.equal(frame.stage, 'analyze');
-      assert.match(frame.text, /DE1_SoC\.vhdl/);
+      assert.match(frame.text, /DE1_SoC\.vhd/);
     }));
 });

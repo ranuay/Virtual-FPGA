@@ -27,7 +27,7 @@ const NARROW: EditorWidth = { visibleColumns: 60, tabSize: 4 };
 const ADDER_LINE_NUMBER = 27;
 
 function snapshotOf(content: string): RunSnapshot {
-  return { files: [{ id: FILE_ID, name: 'DE1_SoC.vhdl', content }] };
+  return { files: [{ id: FILE_ID, name: 'DE1_SoC.vhd', content }] };
 }
 
 function advise(content: string, ghdlOutput = GHDL_OUTPUT): AdvisedDiagnostic[] {
@@ -97,13 +97,13 @@ describe('no declaration for "unsigned" (the bug report)', () => {
 describe('other missing packages', () => {
   test('std_logic without `use ieee.std_logic_1164.all;` offers that package', () => {
     const content = 'library ieee;\nentity e is\n  port (a : in std_logic);\nend;';
-    const [advised] = advise(content, 'DE1_SoC.vhdl:3:15:error: no declaration for "std_logic"');
+    const [advised] = advise(content, 'DE1_SoC.vhd:3:15:error: no declaration for "std_logic"');
     expect(advised.advice?.fix).toEqual({ kind: 'addUseClause', pkg: { library: 'ieee', name: 'std_logic_1164' } });
   });
 
   test('with std_logic_arith in use, it explains the clash and offers no fix', () => {
     const content = 'library ieee;\nuse ieee.std_logic_arith.all;\narchitecture a of e is begin\n  q <= to_unsigned(d, 4);\nend;';
-    const [advised] = advise(content, 'DE1_SoC.vhdl:4:8:error: no declaration for "to_unsigned"');
+    const [advised] = advise(content, 'DE1_SoC.vhd:4:8:error: no declaration for "to_unsigned"');
     expect(advised.advice?.headline).toBe(
       '`to_unsigned` comes from `ieee.numeric_std`, but this file uses `ieee.std_logic_arith`, which clashes with it — use only one of them.',
     );
@@ -112,14 +112,14 @@ describe('other missing packages', () => {
 
   test('a misspelled name still gets "did you mean"', () => {
     const content = 'architecture a of e is\n  signal count : bit;\nbegin\n  q <= coutn;\nend;';
-    const [advised] = advise(content, 'DE1_SoC.vhdl:4:8:error: no declaration for "coutn"');
+    const [advised] = advise(content, 'DE1_SoC.vhd:4:8:error: no declaration for "coutn"');
     expect(advised.advice?.headline).toBe('`coutn` is not declared — did you mean `count`?');
     expect(advised.advice?.fix).toBeUndefined();
   });
 
   test('a near miss of a declared name is a typo, even when a package declares the word', () => {
     const content = 'architecture a of e is\n  signal inputs : bit;\nbegin\n  q <= input;\nend;';
-    const [advised] = advise(content, 'DE1_SoC.vhdl:4:8:error: no declaration for "input"');
+    const [advised] = advise(content, 'DE1_SoC.vhd:4:8:error: no declaration for "input"');
     expect(advised.advice?.headline).toBe('`input` is not declared — did you mean `inputs`?');
     expect(advised.advice?.fix).toBeUndefined();
   });
@@ -161,6 +161,6 @@ describe('the rows under the adder line', () => {
   });
 
   test('a screen reader hears of the Quick Fix and its shortcut', () => {
-    expect(summarize('DE1_SoC.vhdl', marked)).toContain('Quick Fix, Ctrl+.: Add `use ieee.numeric_std.all;`.');
+    expect(summarize('DE1_SoC.vhd', marked)).toContain('Quick Fix, Ctrl+.: Add `use ieee.numeric_std.all;`.');
   });
 });

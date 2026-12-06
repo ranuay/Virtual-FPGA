@@ -3,22 +3,27 @@
 
 import { useEffect, useState } from 'react';
 import { Workbench } from './components/workbench';
+import { LandingPage } from './components/home/LandingPage';
 import ComponentGallery from './ComponentGallery';
+import { routeOf } from './routes';
 
 /**
- * Entry point. The workbench (DesignResources/WorkBench.png) is the
- * main page; the per-component gallery used by the Design_Description.md
- * § 7 visual-verification workflow stays reachable at the `#gallery`
- * hash rather than being deleted.
+ * Entry point. The landing page (components/home) is the front door and the
+ * workbench (DesignResources/WorkBench.png) is behind `#/lab`; the
+ * per-component gallery used by the Design_Description.md § 7
+ * visual-verification workflow stays reachable at `#gallery` rather than being
+ * deleted. `routes.ts` owns the hash-to-page mapping.
  */
 export default function App() {
-  const [showGallery, setShowGallery] = useState(() => window.location.hash === '#gallery');
+  const [route, setRoute] = useState(() => routeOf(window.location.hash));
 
   useEffect(() => {
-    const onHashChange = () => setShowGallery(window.location.hash === '#gallery');
+    const onHashChange = () => setRoute(routeOf(window.location.hash));
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  return showGallery ? <ComponentGallery /> : <Workbench />;
+  if (route === 'gallery') return <ComponentGallery />;
+  if (route === 'lab') return <Workbench />;
+  return <LandingPage />;
 }

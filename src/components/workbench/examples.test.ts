@@ -22,7 +22,7 @@ const idSequence = () => {
 
 describe('the examples catalogue', () => {
   test('a fresh workspace holds only the DE1_SoC top level', () => {
-    expect(STARTER_FILES.map((f) => f.name)).toEqual(['DE1_SoC.vhdl']);
+    expect(STARTER_FILES.map((f) => f.name)).toEqual(['DE1_SoC.vhd']);
   });
 
   test('every VHDL built-in file is offered by some example', () => {

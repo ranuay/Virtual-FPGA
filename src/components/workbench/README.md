@@ -235,7 +235,7 @@ state, so at most one is open.
   `CLOCK_500Hz`). Second, *Learn VHDL*: one cheat sheet, up to five guides and
   courses ranked best first (numbered), and two references (the DE1-SoC manual
   and GHDL). The port table and segment figure are in `HelpDialog.tsx` and
-  must be kept in step with `DE1_SoC.vhdl` (`files.ts`) and
+  must be kept in step with `DE1_SoC.vhd` (`files.ts`) and
   `SevenSegment/segments.ts`; the links are data in `helpResources.ts`.
 
 ### `<FileExplorer>`
@@ -589,7 +589,7 @@ and `system`.
 
 ### `files.ts`
 
-`EXAMPLE_FILES: VhdlFile[]` — every built-in file: `DE1_SoC.vhdl`,
+`EXAMPLE_FILES: VhdlFile[]` — every built-in file: `DE1_SoC.vhd`,
 `blinkTest.vhdl`, `keyCouter2Led.vhdl`, `keyCounter7Seg.vhdl`,
 `upDownCounter7Seg.vhdl`, `bcd7Seg.vhdl`, `and_gate.vhdl`, `and_gate_tb.vhd`,
 `and_gate_truthtable_tb.vhd` under `vhdl/`, and their Verilog twins `DE1_SoC.v`,
@@ -602,23 +602,23 @@ detecting a press as a falling edge of the key sampled on `CLOCK_50`.
 `upDownCounter7Seg` is the Bab 5 up/down counter: KEY0 counts up and KEY1 down,
 the digit wraps 0..9 and is shown on HEX0_N, and `CLOCK_500Hz` debounces the keys by
 `keyCounter7Seg` shares. `STARTER_FILES` is what a first start shows in the tree:
-only `DE1_SoC.vhdl`. The rest are offered by the Examples pane (`examples.ts`, below),
+only `DE1_SoC.vhd`. The rest are offered by the Examples pane (`examples.ts`, below),
 in VHDL: the lab writes VHDL (PRD.md § 1.5), so the Verilog twins are kept only for
 projects opened from disk and as the fixture corpus of the editor and the tokenizer,
 never offered. The files are copies of `tests/fixtures/{vhdl,verilog}/`, and
 `files.fixtures.test.ts` fails if either side drifts. `blinkTest.vhdl` and
 `keyCouter2Led.vhdl` are both standalone examples (their own
-`blinkTest`/`counter8` entities, not wired into `DE1_SoC.vhdl`) — mark
+`blinkTest`/`counter8` entities, not wired into `DE1_SoC.vhd`) — mark
 either top via its Files-panel dot to run it on its own. `blinkTest.vhdl`
 demonstrates `CLOCK_500Hz` (§ 3.2/§ 5.7); `keyCouter2Led.vhdl` is a
 `CLOCK_50`/`KEY_N`-driven up-counter (`KEY_N(0)` counts, `KEY_N(1)` resets)
 displayed on `LEDR`.
 
-`DEFAULT_SHOWN_FILE` is the file shown on first load (`DE1_SoC.vhdl`).
-`TOP_LEVEL_ENTITY` (`"DE1_SoC.vhdl"`) is only the *initial* top file —
+`DEFAULT_SHOWN_FILE` is the file shown on first load (`DE1_SoC.vhd`).
+`TOP_LEVEL_ENTITY` (`"DE1_SoC.vhd"`) is only the *initial* top file —
 `Workbench`'s `topFileId` starts pointed at whichever starter file has this
 name, then moves independently once a user clicks another design file's
-dot (`<FileExplorer>`, above). `DE1_SoC.vhdl` declares the real DE1-SoC
+dot (`<FileExplorer>`, above). `DE1_SoC.vhd` declares the real DE1-SoC
 top-level ports (`CLOCK_50`, `SW`, `KEY_N`, `LEDR`, `HEX0_N..HEX5_N` —
 `ghdl_implementation_plan.md` § 3.2), not stand-ins for them —
 `KEY_N`/`HEX0_N..HEX5_N` are this course's own naming convention rather

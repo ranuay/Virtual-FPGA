@@ -59,6 +59,11 @@ export const adviceText = {
   /** Rule D otherwise. */
   checkEndOfLine: (line: number): string =>
     `GHDL noticed this at the start of the line — check the end of line ${line}.`,
+  /** D9: a name nothing declares, with no candidate close enough to offer. */
+  undeclaredAlone: (word: string): string => `${code(word)} is not declared — check the spelling.`,
+  /** D9: an index outside the vector's declared range (GHDL's own warning, before a run). */
+  indexOutOfRange: (word: string, index: string, bounds: string): string =>
+    `index ${code(index)} is out of range for ${code(word)} (${bounds}).`,
   /** Rule E: `end if` is two words, `elsif` one. */
   joinedKeyword: (word: string, line: number, wanted: string, language = DEFAULT_LANGUAGE): string =>
     wanted.includes(' ')

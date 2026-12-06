@@ -3,18 +3,20 @@
  * The marks a student sees while typing, before any run: a structural check of the
  * VHDL in the editor, so an unclosed `process`, a stray `)` or an unterminated string
  * is red on its line instead of waiting for GHDL to say so
- * (docs/editor_diagnostics_implementation_plan.md § 1, D8).
+ * (docs/editor_diagnostics_implementation_plan.md § 1, D8), plus the names and the
+ * vector indices of `nameCheck.ts` (D9), which a run would only name one at a time.
  *
- * The compiler's messages still come only from a run, and they win: a file that still
- * carries a run's verdict shows that verdict, not this guess. The rules are few and
- * certain - a false red line teaches the wrong lesson - so this reads structure only:
- * strings, parentheses, the regions an `end` closes, and a line that stops mid-way.
- * It never type-checks, and it never renames.
+ * The compiler's messages still come from a run, and they win: a file that still
+ * carries a run's verdict shows that verdict, not this guess. The structural rules are
+ * few and certain - a false red line teaches the wrong lesson - so this reads structure
+ * only: strings, parentheses, the regions an `end` closes, and a line that stops
+ * mid-way. It never renames.
  *
  * Pure: the files go in, the same shape the editor already draws comes out.
  */
 
-import type { DiagnosticsByFile, LineDiagnostic } from './diagnosticStore';
+import { groupByLine, type DiagnosticsByFile, type LineDiagnostic } from './diagnosticStore';
+import { nameContext, nameMarks, type NameContext } from './nameCheck';
 import { tokenizeVhdlLine } from './vhdlHighlight';
 
 /** The parts of a file this reads: the editor's own file. */
@@ -295,7 +297,7 @@ function reportOpen(scan: Scan): void {
 }
 
 /** Where the file's quotes, parentheses and regions stop balancing, in line order. */
-function unbalanced(file: LiveFile): LineDiagnostic[] {
+export function structureMarks(file: LiveFile): LineDiagnostic[] {
   const scan: Scan = { regions: [], open: [], found: [], header: undefined };
   const lines = file.content.split('\n');
   lines.forEach((text, index) => scanLine(scan, text, index + 1, followingWord(lines, index + 1)));
@@ -303,9 +305,17 @@ function unbalanced(file: LiveFile): LineDiagnostic[] {
   return scan.found.sort((left, right) => left.line - right.line);
 }
 
-/** The marks a file earns from its own text; a file that is not VHDL gets none. */
-export function liveMarks(file: LiveFile): readonly LineDiagnostic[] {
-  return /\.(vhdl?|vhd)$/i.test(file.name) ? unbalanced(file) : [];
+/**
+ * The marks a file earns from its own text: what its structure says (`structureMarks`),
+ * plus the names it uses and never declares, judged against the rest of the project.
+ * A file that is not VHDL gets none.
+ */
+export function liveMarks(
+  file: LiveFile,
+  context: NameContext = nameContext([file]),
+): readonly LineDiagnostic[] {
+  if (!/\.(vhdl?|vhd)$/i.test(file.name)) return [];
+  return groupByLine([...structureMarks(file), ...nameMarks(file, context)]);
 }
 
 /**
@@ -314,9 +324,11 @@ export function liveMarks(file: LiveFile): readonly LineDiagnostic[] {
  */
 export function withLiveMarks(byFile: DiagnosticsByFile, files: readonly LiveFile[]): DiagnosticsByFile {
   const marks: Record<string, readonly LineDiagnostic[]> = { ...byFile };
+  // What every file declares is read once, not once per file: this runs on each keystroke.
+  const context = nameContext(files);
   for (const file of files) {
     if (marks[file.id] !== undefined) continue;
-    const live = liveMarks(file);
+    const live = liveMarks(file, context);
     if (live.length > 0) marks[file.id] = live;
   }
   return marks;

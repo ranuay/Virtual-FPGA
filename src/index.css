@@ -14,6 +14,42 @@
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  /* The lab's palette: the workbench shell (`.wb` in Workbench.css, where these
+     used to live) and the landing page in front of it (components/home) both
+     read them, and the page between the two owns neither. It follows
+     fpga.acsl.my.id, the laboratory's own site, so the lab and the app it hands
+     out look like the same product: mint #2eca8b for the brand, #202942 for ink,
+     #6c757d for muted text, #f8f9fa for the quiet surfaces, #dee2e6 for borders.
+     The `--wb-` prefix stays: every consumer is the workbench or the page that
+     opens onto it, and renaming 500-odd uses to say so buys nothing.
+
+     Two substitutions are deliberate, because the site's raw values do not
+     survive a workbench's denser text. */
+  --wb-border: #dee2e6;
+  --wb-sidebar-bg: #f8f9fa;
+  --wb-hover: #f2f4f6;
+  --wb-text: #202942;
+  /* #6c757d is the site's muted grey but reaches only 4.45:1 on #f8f9fa, under
+     the 4.5:1 this app holds muted text to; #5f6b7a is the same grey a shade
+     deeper and holds 5.15:1 there. */
+  --wb-text-muted: #5f6b7a;
+
+  /* The site's #2eca8b is a fill, not an ink: 2.11:1 on white, unreadable as
+     text and as a button label's background. Every use is either text on a
+     light surface or a fill under white text, so the accent is the site's own
+     deep green, 5.48:1 both ways. --wb-accent-mint keeps the brand mint for the
+     places that want the colour as decoration rather than as a signal. */
+  --wb-accent: #047857;
+  --wb-accent-dark: #065f46;
+  --wb-accent-soft: #e6f7f0;
+  --wb-accent-mint: #2eca8b;
+
+  /* The header band. The site's navbar is transparent white, but this app's
+     header carries white text on a filled strip, so it takes the deep green
+     gradient the site uses for its own dark blocks. */
+  --wb-header-bg: #0e7255;
+  --wb-header-bg-dark: #065f46;
 }
 
 body {

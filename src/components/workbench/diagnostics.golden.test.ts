@@ -107,7 +107,7 @@ describe('golden: whole captures', () => {
     [
       'G-20',
       fixture.GHDL_DE1_MISSING_SEMICOLON,
-      [`error DE1_SoC.vhdl:27:15 ';' expected at end of signal assignment | (found: an identifier)`],
+      [`error DE1_SoC.vhd:27:15 ';' expected at end of signal assignment | (found: an identifier)`],
     ],
     [
       'G-21',
@@ -145,8 +145,8 @@ describe('golden: parse → locate → store on the starter designs', () => {
     ]);
   });
 
-  test('G-23: VHDL DE1_SoC.vhdl marks line 27 as an error', () => {
-    const snapshot = starterWithoutSemicolon('DE1_SoC.vhdl', 27);
+  test('G-23: VHDL DE1_SoC.vhd marks line 27 as an error', () => {
+    const snapshot = starterWithoutSemicolon('DE1_SoC.vhd', 27);
     expect(linesMarked(fixture.GHDL_DE1_MISSING_SEMICOLON, snapshot)).toEqual([[[27, 'error']]]);
   });
 });

@@ -75,6 +75,7 @@ and [`ghdl_implementation_plan.md`](ghdl_implementation_plan.md).
 | D6 | **After a failed compile, open and scroll to the first error.** Runtime messages mark lines but never move the view. | Beginners need to be led to the problem (§ 3, B7). Runtime assertions can arrive every clock cycle; jumping on each one would make the editor unusable. |
 | D7 | **Keep `Workbench.tsx` from growing.** New state lives in a `useDiagnostics` hook and pure modules; `Workbench` only wires it (about 25 new lines). | The clean-code review found `Workbench()` is already 494 lines (see § 5). |
 | D8 | **A structural live check fills the editor before any run, and a run's verdict for that file wins.** `liveDiagnostics.ts` reads strings, parentheses, the regions an `end` closes and a line that stops mid-way, including an assignment cut short before a keyword (`cout <= a and b`, then `end rtl;`); it never type-checks. | The course's first mistakes are structural - a missing `end process;`, an unclosed quote, a signal assignment that lost its `;` - and a student who only hears about them after a compile waits for nothing. The rule set is small and certain because a false red line teaches the wrong lesson; whatever the checker cannot be sure of is left to GHDL. A run's message names the line the compiler objected to, so it replaces the guess instead of adding to it. |
+| D9 | **The live check also names the names, and the indices: `nameCheck.ts` marks every word a file uses and nothing declares, and every literal index outside the range its vector was declared with - all at once, where a run stops at the first.** A word is skipped when it is reserved, a member (`rec.field`, `clk'event`), a formal (`a => a`), a declaration (`signal x`, `u0 : counter`), a binding (`entity work.and_gate(rtl)`) or an external name; the project's declarations are read once per keystroke from every file, `for i in` declares its loop parameter, and the standard packages' names (`std.standard`, `textio`, `env`, `std_logic_1164`, `numeric_std` and the `std_logic_arith` family) are listed in full. | GHDL stops at the first error in a design unit, so `s <= a(3) xo b;` hides the undeclared `t` two lines down until `xo` is fixed; a student who fixes one name per run learns slowly. The risk is a red line on correct handout code, so the pass gives up rather than guess: a file that uses a package whose names are not listed - a `work` package that is not in the project, an IEEE package this pass does not know - gets no marks at all, a name declared anywhere in the project counts, and a word shorter than three letters gets no "did you mean". The corpus tests (`nameCheck.test.ts`) hold every built-in and board example to zero marks, alone and with its whole project, because one false red line would be worse than the check. |
 
 ---
 
@@ -96,7 +97,7 @@ and [`ghdl_implementation_plan.md`](ghdl_implementation_plan.md).
 
 ### 1.2 Non-goals
 
-- No live *type checking*: a name that does not exist, a width that does not match and a missing port still cost a run. The live check is structural only (D8).
+- No live *type checking*: a width that does not match, a port left off an instantiation and a name brought in by a package this pass cannot see still cost a run. D9 checks names and literal indices only, and says nothing about types (D8, D9).
 - No change to the backend, the wire protocol, or what the console prints.
 - No "quick fixes", no error codes, no Problems panel (§ 8 lists them as later options).
 - No markers for `report ... severity note`, `$display` or `$finish` output. Those are information, not problems.
@@ -729,6 +730,10 @@ file stops being a link, which is correct, since its line number is stale.
 
 ```
 src/components/workbench/
+  liveDiagnostics.ts        pure — LiveFile, structureMarks (the D8 shape check), liveMarks (both passes), withLiveMarks
+  liveDiagnostics.test.ts
+  nameCheck.ts              pure — NameContext (what the project declares), nameMarks (D9), the vector bounds an index is judged against
+  nameCheck.test.ts
   diagnostics.ts            pure — Diagnostic types, RECOGNIZERS, recognizeLine, parseDiagnostics
   diagnostics.test.ts
   diagnosticLocation.ts     pure — RunSnapshot, LocatedDiagnostic, normalizeFileName, resolveFileId, locateDiagnostics,

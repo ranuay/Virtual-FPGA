@@ -19,7 +19,7 @@ import type { WsTestClient } from '../testSupport/WsTestClient.js';
 
 const ghdl = requireTool('ghdl');
 
-const BOARD_DESIGN = 'DE1_SoC.vhdl';
+const BOARD_DESIGN = 'DE1_SoC.vhd';
 const LEDS_FOLLOW_SWITCHES = { sw: '1010101010', key: '1111', ledr: '1010101010' };
 const TEARDOWN_TIMEOUT_MS = 5_000;
 

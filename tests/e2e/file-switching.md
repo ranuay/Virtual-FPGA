@@ -9,11 +9,11 @@ Run after changing the Files panel, the pane headers, the file menu, `fileRows.t
 ## Prerequisites
 
 - `npm run dev` from the repo root and the backend (`server`, `npm start`, with `GHDL_DIR`
-  and `IVERILOG_DIR` set); open `http://localhost:5173/`.
+  and `IVERILOG_DIR` set); open `http://localhost:5173/#/lab`.
 
 ## Steps
 
-1. Fresh start: one header row over `DE1_SoC.vhdl` (Play, a divider, a grey chip, the name,
+1. Fresh start: one header row over `DE1_SoC.vhd` (Play, a divider, a grey chip, the name,
    a chevron; the view switch at the right), no tab strip; its bottom edge lines up with the
    Explorer's and Board I/O's title strips.
 2. Open all 12 examples: no horizontal scrollbar in the editor; every name in the Files panel

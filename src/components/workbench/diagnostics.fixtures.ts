@@ -174,12 +174,12 @@ export const ICARUS_DE1_MISSING_SEMICOLON = join([
   'DE1_SoC.v:19: error: Syntax error in left side of continuous assignment.',
 ]);
 
-/** GHDL 4.1.0, `DE1_SoC.vhdl` with the `;` of line 27 removed (A.7). */
+/** GHDL 4.1.0, `DE1_SoC.vhd` with the `;` of line 27 removed (A.7). */
 export const GHDL_DE1_MISSING_SEMICOLON = join([
-  "DE1_SoC.vhdl:27:15:error: ';' expected at end of signal assignment",
+  "DE1_SoC.vhd:27:15:error: ';' expected at end of signal assignment",
   '    LEDR <= SW',
   '              ^',
-  'DE1_SoC.vhdl:27:15:error: (found: an identifier)',
+  'DE1_SoC.vhd:27:15:error: (found: an identifier)',
 ]);
 
 /** Icarus Verilog 12.0, `inc3.v` with the missing `include on line 3 (A.7). */

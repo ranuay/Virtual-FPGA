@@ -6,6 +6,8 @@ import { cx } from '../board';
 import { pinsOf } from '../../boards/parsePins';
 import type { BoardPins } from '../../boards/types';
 import { readXdc } from '../../boards/xdcImport';
+import { writeXdc, xdcFileName } from '../../boards/xdcExport';
+import { downloadBlob } from './download';
 import { Dialog } from './Dialog';
 import { ChipIcon, PlayIcon } from './icons';
 import content from './designFlowContent.json';
@@ -44,6 +46,10 @@ export interface DesignFlowPanelProps {
   busy: boolean;
   /** The board's package pins (PRD.md § 4.2), so each row can name the pin on the real part. */
   pins: BoardPins;
+  /** The board's name, which the exported `.xdc` heads its comments with (`Nexys A7`). */
+  boardName: string;
+  /** The top file's name, which the exported `.xdc` is named after (`Nexys_A7.xdc`). */
+  topFile: string;
   onRun: (step: FlowStep) => void;
   /** I/O Planning's pin for one design port (§ 7.6); undefined goes back to the name match. */
   onPin: (port: string, boardPort: string | undefined) => void;
@@ -64,7 +70,7 @@ interface Jump {
  * § 7.5: a step whose prerequisites are missing asks first; the ones that can run are
  * asked for directly. Program Device is never asked for — its button is disabled instead.
  */
-export function DesignFlowPanel({ flow, busy, pins, onRun, onPin, onSchematic }: DesignFlowPanelProps) {
+export function DesignFlowPanel({ flow, busy, pins, boardName, topFile, onRun, onPin, onSchematic }: DesignFlowPanelProps) {
   const [explained, setExplained] = useState<FlowStep | null>(null);
   const [jump, setJump] = useState<Jump | null>(null);
   const request = (step: FlowStep): void => {
@@ -98,7 +104,7 @@ export function DesignFlowPanel({ flow, busy, pins, onRun, onPin, onSchematic }:
           </ol>
         </section>
       ))}
-      {flow !== null && flow.ports.length > 0 && <PortTable flow={flow} pins={pins} busy={busy} onPin={onPin} />}
+      {flow !== null && flow.ports.length > 0 && <PortTable flow={flow} pins={pins} busy={busy} onPin={onPin} boardName={boardName} topFile={topFile} />}
       {jump !== null && <JumpDialog step={jump.step} missing={jump.missing} onRun={onRun} onClose={() => setJump(null)} />}
     </section>
   );
@@ -181,21 +187,28 @@ function FlowStepItem({ step, entry, open, disabled, onToggle, onRun }: FlowStep
   );
 }
 
-/** What an imported `.xdc` placed, and the lines of it that could not be. */
-type ImportOutcome = { readonly placed: number; readonly problems: readonly string[] };
+/** What placing or writing an `.xdc` did, in one line, and the lines it could not. */
+type XdcOutcome = { readonly line: string; readonly problems: readonly string[] };
+
+/** What both `.xdc` controls need (§ 7.6): the table's rows, the board's pins and where to report. */
+interface XdcControls {
+  busy: boolean;
+  ports: FlowWire['ports'];
+  pins: BoardPins;
+  /** The board's name, for the exported file's comment lines. */
+  boardName: string;
+  /** The top file's name, which the exported file is named after. */
+  topFile: string;
+  onPin: DesignFlowPanelProps['onPin'];
+  onReport: (report: XdcOutcome) => void;
+}
 
 /**
  * § 7.6's import: a handout's `.xdc` names its own pins, and the student should not retype
  * them. The file's pins go through I/O Planning one by one, so what the board does next is
  * the same as if they had been chosen from the selects.
  */
-function XdcImportControl(props: {
-  busy: boolean;
-  ports: FlowWire['ports'];
-  pins: BoardPins;
-  onPin: DesignFlowPanelProps['onPin'];
-  onReport: (report: ImportOutcome) => void;
-}) {
+function XdcImportControl(props: XdcControls) {
   const { busy, ports, pins, onPin, onReport } = props;
   const known = new Set(ports.map((port) => port.name.toLowerCase()));
   return (
@@ -216,28 +229,69 @@ function XdcImportControl(props: {
 }
 
 /**
+ * § 7.6's other half, and § 22.3's need: the pins on the table written as the `.xdc` Vivado
+ * takes, so the project opened there needs no I/O Planning of its own. The project's .zip
+ * carries the same file (Download all), so a student who unpacks one has it too.
+ */
+function XdcExportControl(props: XdcControls) {
+  const { busy, topFile } = props;
+  const name = xdcFileName(topFile);
+  return (
+    <button
+      type="button"
+      className="wb-flow__ports-export"
+      disabled={busy}
+      title={`Download ${name}: the pins above, as a Vivado constraint file`}
+      onClick={() => saveXdc(props)}
+    >
+      Export XDC…
+    </button>
+  );
+}
+
+/**
+ * What Export XDC writes and says (§ 7.6). A row with no board port is plain in the table -
+ * it reads "unassigned" - so only the surprising gap, a board port the pin table cannot
+ * pin, is repeated below the button; the rows still empty are one count.
+ */
+function saveXdc(props: XdcControls) {
+  const { ports, pins, boardName, topFile, onReport } = props;
+  const name = xdcFileName(topFile);
+  const file = writeXdc(ports, pins, { board: boardName, top: topFile });
+  const waiting = new Set(ports.filter((port) => (port.pin ?? port.constraint) === undefined).map((port) => port.name));
+  const problems = file.missing.filter((entry) => !waiting.has(entry.port)).map((entry) => `${entry.port}: ${entry.reason}.`);
+  if (file.placed.length === 0) {
+    onReport({ line: `Nothing pinned, so ${name} has no line to write.`, problems });
+    return;
+  }
+  downloadBlob(new Blob([file.text], { type: 'text/plain;charset=utf-8' }), name);
+  const rest = waiting.size === 0 ? [] : [`${counted(waiting.size, 'row')} without a board port.`];
+  onReport({ line: `Wrote ${name}: ${counted(file.placed.length, 'port')} on ${counted(file.pins, 'package pin')}.`, problems: [...problems, ...rest] });
+}
+
+/**
  * The file's pins, placed. A port the design does not have is the file's mistake, not the
  * student's: it is reported and the rest still placed, rather than the whole file refused
  * over one stale name.
  */
 async function importPins(
   file: File,
-  target: Pick<Parameters<typeof XdcImportControl>[0], 'pins' | 'onPin' | 'onReport'> & { readonly known: ReadonlySet<string> },
+  target: Pick<XdcControls, 'pins' | 'onPin' | 'onReport'> & { readonly known: ReadonlySet<string> },
 ): Promise<void> {
   const { known, pins, onPin, onReport } = target;
   const { pins: imported, problems } = readXdc(await file.text(), pins);
   const placed = imported.filter((pin) => known.has(pin.port.toLowerCase()));
   const unknown = imported.filter((pin) => !known.has(pin.port.toLowerCase())).map((pin) => `${pin.port} is not a port of this design.`);
   for (const pin of placed) onPin(pin.port, pin.spec);
-  onReport({ placed: placed.length, problems: [...unknown, ...problems] });
+  onReport({ line: `${counted(placed.length, 'port')} pinned from the file.`, problems: [...unknown, ...problems] });
 }
 
-/** What the last import did, above the port table. */
-function ImportReport({ report }: { report: ImportOutcome | null }) {
+/** What the last import or export did, above the port table. */
+function XdcReport({ report }: { report: XdcOutcome | null }) {
   if (report === null) return null;
   return (
     <p className="wb-flow__ports-report">
-      {`${report.placed} port${report.placed === 1 ? '' : 's'} pinned from the file.`}
+      {report.line}
       {report.problems.map((problem) => (
         <span key={problem} className="wb-flow__ports-problem">
           {problem}
@@ -247,13 +301,26 @@ function ImportReport({ report }: { report: ImportOutcome | null }) {
   );
 }
 
-function PortTable({ flow, pins, busy, onPin }: { flow: FlowWire; pins: BoardPins; busy: boolean; onPin: DesignFlowPanelProps['onPin'] }) {
-  const [report, setReport] = useState<ImportOutcome | null>(null);
+/** `1 port`, `3 ports`: a count as the report lines read. */
+function counted(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+function PortTable({ flow, pins, busy, onPin, boardName, topFile }: {
+  flow: FlowWire;
+  pins: BoardPins;
+  busy: boolean;
+  onPin: DesignFlowPanelProps['onPin'];
+  boardName: string;
+  topFile: string;
+}) {
+  const [report, setReport] = useState<XdcOutcome | null>(null);
   const unpinned = flow.ports.filter((port) => (port.pin ?? port.constraint) === undefined).length;
+  const controls: XdcControls = { busy, ports: flow.ports, pins, boardName, topFile, onPin, onReport: setReport };
   return (
     <div className="wb-flow__ports">
-      <PortsHeader unpinned={unpinned} busy={busy} ports={flow.ports} pins={pins} onPin={onPin} onReport={setReport} />
-      <ImportReport report={report} />
+      <PortsHeader unpinned={unpinned} {...controls} />
+      <XdcReport report={report} />
       <table>
         <thead>
           <tr>
@@ -274,20 +341,14 @@ function PortTable({ flow, pins, busy, onPin }: { flow: FlowWire; pins: BoardPin
   );
 }
 
-/** The table's heading, its unpinned count, and the `.xdc` import beside them. */
-function PortsHeader({ unpinned, ...importProps }: {
-  unpinned: number;
-  busy: boolean;
-  ports: FlowWire['ports'];
-  pins: BoardPins;
-  onPin: DesignFlowPanelProps['onPin'];
-  onReport: (report: ImportOutcome) => void;
-}) {
+/** The table's heading, its unpinned count, and the `.xdc` export and import beside them. */
+function PortsHeader({ unpinned, ...xdc }: XdcControls & { unpinned: number }) {
   return (
     <h3 className="wb-flow__ports-title">
       I/O ports
       {unpinned > 0 && <span className="wb-flow__ports-note">{unpinned} without a pin</span>}
-      <XdcImportControl {...importProps} />
+      <XdcExportControl {...xdc} />
+      <XdcImportControl {...xdc} />
     </h3>
   );
 }

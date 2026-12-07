@@ -49,6 +49,14 @@ export function isVhdlFile({ name }: { readonly name: string }): boolean {
   return languageOfName(name) === 'vhdl';
 }
 
+/**
+ * A constraint file (`Nexys_A7.xdc`): I/O Planning's output (PRD.md § 7.6), which the
+ * project file does not list. It travels with the project's .zip and is not a source.
+ */
+export function isConstraintName(name: string): boolean {
+  return /\.xdc$/i.test(name);
+}
+
 /** The language a folder's files are written in; a testbench in `work/` is VHDL. */
 function languageOfFolder(folder: Folder): Language {
   return folder === 'verilog' ? 'verilog' : 'vhdl';

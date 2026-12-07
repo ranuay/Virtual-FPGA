@@ -28,6 +28,7 @@ import { BoardCanvas } from './boardCanvas/BoardCanvas';
 import { boardArtFor } from '../../boards/boardArt';
 import { useBoardIo } from './useBoardIo';
 import { generateBoardTop, starterTopFileName } from '../../boards/boardTop';
+import { writeXdc, xdcFileName } from '../../boards/xdcExport';
 import { BoardChangeDialog } from './BoardChangeDialog';
 import { BOARD_TEXT, boardPaneTitle, mismatchHint, notInstalledRunLog, runBoardLog, untranslatedLog, withBoardName } from './boardText';
 import { useBoards } from './useBoards';
@@ -60,7 +61,7 @@ import { DesignFlowPanel } from './DesignFlowPanel';
 import { invalidateForNewTop, unmetPrerequisites, type FlowStep, type FlowWire } from './designFlow';
 import { ConsoleOutput, type ConsoleLine, type ConsoleLink } from './ConsoleOutput';
 import { appendCapped } from './consoleLines';
-import { UPLOAD_ACCEPT, folderAfterRename, folderForUpload, languageOfName, topAfterDelete } from './fileKinds';
+import { UPLOAD_ACCEPT, folderAfterRename, folderForUpload, isConstraintName, languageOfName, topAfterDelete } from './fileKinds';
 import { fileNameRefusal, incomingFileRefusals, UNREADABLE_ZIP_REASON, type RefusedFile } from './fileNameRules';
 import { filesInZip, isZipName, projectFileInZip, zipPathOf, type ZipMember } from './zipUpload';
 import { DEFAULT_SHOWN_FILE, TOP_LEVEL_ENTITY, type VhdlFile } from './files';
@@ -745,6 +746,19 @@ export function Workbench() {
   const fileNames = files.map((f) => f.name);
 
   /**
+   * I/O Planning's wiring as the `.xdc` Vivado takes (PRD.md § 7.6, § 22.3), named after the
+   * top file; null when nothing is pinned. Download all carries it beside the sources, so a
+   * project opened in Vivado needs no I/O Planning of its own. The panel's Export XDC writes
+   * the same file from the same two things (`flow`, `activeBoard`).
+   */
+  const constraintsXdc = (current: readonly VhdlFile[]) => {
+    if (flow === null || flow.ports.length === 0) return null;
+    const top = current.find((f) => f.id === topFileId)?.name ?? TOP_LEVEL_ENTITY;
+    const file = writeXdc(flow.ports, activeBoard.pins, { board: activeBoard.name, top });
+    return file.placed.length === 0 ? null : { name: xdcFileName(top), text: file.text };
+  };
+
+  /**
    * The open project as its .zip, laid out as Save project writes it (docs/impl_project_structure.md
    * § 6.7): the project file at the top, its files in `<project>/<source folder>/`. Uploading
    * the .zip opens the project again.
@@ -752,8 +766,10 @@ export function Workbench() {
   const downloadOpenProject = (open: OpenProject, current: readonly VhdlFile[]) => {
     const projectFile = { name: open.fileName, text: projectFileText(open, current.map((f) => f.name)) };
     const projectFiles = filesInProject(open, current).map((f) => ({ path: targetPathOf(open, f.name), text: f.content }));
-    downloadProjectArchive(projectFile, projectFiles);
-    return projectFiles.length;
+    const xdc = constraintsXdc(current);
+    const generated = xdc === null ? [] : [{ path: targetPathOf(open, xdc.name), text: xdc.text }];
+    downloadProjectArchive(projectFile, projectFiles, generated);
+    return projectFiles.length + generated.length;
   };
 
   // The project's own .zip (the Default project's too). An empty description is written as "Not set yet".
@@ -1204,7 +1220,10 @@ export function Workbench() {
       else if (why) appendLog(`${entry.name} not loaded: ${why}`, 'error');
     }
     const listed = (name: string) => opened.entries.some((entry) => sameFileName(entry.name, name));
-    for (const f of localFiles.filter((file) => !listed(file.name))) appendLog(`Ignored ${f.name}: the project does not list it.`);
+    // The constraint file a save's I/O Planning writes is not a source the project lists: not "ignored".
+    for (const f of localFiles.filter((file) => !listed(file.name) && !isConstraintName(file.name))) {
+      appendLog(`Ignored ${f.name}: the project does not list it.`);
+    }
   });
 
   // ?project=<url>: open a project published at a URL, e.g. a GitHub gist (spec § 6.1). Once, on the first load.
@@ -1317,6 +1336,9 @@ export function Workbench() {
     const current = filesRef.current;
     const projectFile = { name: project.fileName, text: projectFileText(project, current.map((f) => f.name)) };
     const toSave = filesInProject(project, current).map((f) => ({ name: f.name, text: f.content }));
+    // I/O Planning's `.xdc` is derived on every save (§ 7.6), never part of the project's files.
+    const xdc = constraintsXdc(current);
+    const generated = xdc === null ? [] : [{ path: targetPathOf(project, xdc.name), text: xdc.text }];
     const desktop = desktopFiles();
     setEmptiedFolders([]);
     setProjectBusy('Saving the project…');
@@ -1350,7 +1372,7 @@ export function Workbench() {
         return;
       }
 
-      const plan = planDiskSave(known, toSave, projectFile, await readExisting(disk, known));
+      const plan = planDiskSave(known, toSave, projectFile, await readExisting(disk, known), generated);
       if (plan.clashes.length > 0) {
         const overwrite = await askOverwrite(plan.clashes);
         if (!overwrite) {
@@ -1381,7 +1403,7 @@ export function Workbench() {
       if (projectIsCurrent()) savedDiskRef.current = disk;
       setProject((p) => projectIsCurrent() ? withSaved(withOnDisk({ ...p, location }, plan.onDisk, projectFile.name), current, project) : p);
       if (projectIsCurrent()) setEmptiedFolders(outcome.emptiedFolders);
-      appendLog(`Saved ${projectFile.name} and ${toSave.length} file(s) in ${sourceFolderOf(project)}, in ${where}.`, 'success');
+      appendLog(`Saved ${projectFile.name}, ${toSave.length} file(s)${xdc === null ? '' : ` and ${xdc.name}`} in ${sourceFolderOf(project)}, in ${where}.`, 'success');
       if (outcome.leftBehind.length > 0) {
         const list = outcome.leftBehind.map(({ path, reason }) => `${path} (${reason})`).join(', ');
         appendLog(`Could not remove the old copies, which you can delete yourself: ${list}.`, 'error');
@@ -2122,6 +2144,8 @@ export function Workbench() {
             <DesignFlowPanel
               flow={flow}
               pins={activeBoard.pins}
+              boardName={activeBoard.name}
+              topFile={topName}
               busy={flowBusy || isSimulating}
               onRun={handleFlowStep}
               onPin={handleFlowPin}

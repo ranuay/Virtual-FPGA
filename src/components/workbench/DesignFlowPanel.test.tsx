@@ -36,7 +36,16 @@ const PINS = {
 
 const render = (flow: FlowWire | undefined, busy = false, onPin: (port: string, boardPort: string | undefined) => void = () => {}): string =>
   renderToStaticMarkup(
-    <DesignFlowPanel flow={flow ?? null} pins={PINS} busy={busy} onRun={() => {}} onPin={onPin} onSchematic={() => {}} />,
+    <DesignFlowPanel
+      flow={flow ?? null}
+      pins={PINS}
+      boardName="Nexys A7"
+      topFile="Nexys_A7.vhd"
+      busy={busy}
+      onRun={() => {}}
+      onPin={onPin}
+      onSchematic={() => {}}
+    />,
   );
 
 const runButtons = (html: string): string[] => html.match(/<button[^>]*class="wb-flow__run"[^>]*>/g) ?? [];
@@ -154,6 +163,8 @@ describe('DesignFlowPanel', () => {
       <DesignFlowPanel
         flow={flowOf({ synthesis: 'done' }, { ports: [{ name: 'seg', direction: 'out', width: 8, pin: 'CA…DP', bits: ['CA', 'DP'] }] }) ?? null}
         pins={{}}
+        boardName="Nexys A7"
+        topFile="Nexys_A7.vhd"
         busy={false}
         onRun={() => {}}
         onPin={() => {}}
@@ -179,6 +190,17 @@ describe('DesignFlowPanel', () => {
     );
     expect(html).toContain('<code>V16</code>');
     expect(html).toContain('<code>U17…V16</code>');
+  });
+
+  it('offers Export XDC beside Import XDC, in the top file’s name, locked while a step runs', () => {
+    const ports = [{ name: 'clk', direction: 'in', width: 1, pin: 'CLK100MHZ' }];
+    const html = render(flowOf({ synthesis: 'done' }, { ports }));
+    expect(html).toContain('class="wb-flow__ports-export"');
+    expect(html).toContain('title="Download Nexys_A7.xdc: the pins above, as a Vivado constraint file"');
+    expect(html).not.toMatch(/wb-flow__ports-export" disabled/);
+    // A step in progress locks both controls (§ 7.8): the table's pins may still change under it.
+    const busy = render(flowOf({ synthesis: 'running' }, { ports }), true);
+    expect(busy).toMatch(/wb-flow__ports-export" disabled/);
   });
 
   it('names the board stage, so a stale board is visible without reading the log', () => {

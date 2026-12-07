@@ -37,13 +37,19 @@ export interface SavePlan {
  * The plan for saving `files` (the project's files, as they are in Files) and the project
  * file. `projectFile.text` is the project file as it reads now (projectFileText), not the
  * last saved text. `exists` holds the relative paths on disk now, by nameKey (existingPaths).
+ * `generated` are files the app derives (§ 7.6's `.xdc`): written on every save, before the
+ * project file, and never asked about - they are this app's own output, at the name it chose,
+ * so a previous save's copy is overwritten rather than treated as a clash (D12 asks about
+ * the student's files). They are not in `onDisk`, because the project does not list them.
  */
 export function planDiskSave(
   project: Pick<OpenProject, 'fileName' | 'sourceDirectory' | 'onDisk' | 'onDiskFileName' | 'ownWrites'>,
   files: readonly { name: string; text: string }[],
   projectFile: { name: string; text: string },
   exists: ReadonlySet<string>,
-): SavePlan {
+  generated: readonly PlannedWrite[] = [],
+):
+  SavePlan {
   const writes: PlannedWrite[] = [];
   const deletes: string[] = [];
   const clashes: string[] = [];
@@ -69,6 +75,8 @@ export function planDiskSave(
     // A file in another folder moves; one next to the project file is copied and stays (D9).
     if (old !== undefined && !own && old.includes('/')) deletes.push(old);
   }
+
+  for (const write of generated) writes.push(write);
 
   const oldProjectFile = project.onDiskFileName;
   const ownProjectFile = place(projectFile.name, projectFile.text, oldProjectFile);

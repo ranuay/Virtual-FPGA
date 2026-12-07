@@ -36,14 +36,28 @@ export function downloadSourceFile(file: Pick<VhdlFile, 'name' | 'content'>): vo
  * A project's .zip (docs/impl_project_structure.md § 6.7): the project file at the top,
  * each of the project's files at its path relative to it (`lab1/src/a.vhd`), exactly as
  * Save project writes them (D25). Files in Files that are not in the project stay out (D20).
+ * `extra` is what a save generates but the project file does not name — I/O Planning's
+ * `.xdc` (PRD.md § 7.6) — written beside the sources it constrains.
  */
-export function projectArchiveEntries(projectFile: { name: string; text: string }, files: readonly { path: string; text: string }[]): ZipEntry[] {
-  return [{ path: projectFile.name, data: projectFile.text }, ...files.map(({ path, text }) => ({ path, data: text }))];
+export function projectArchiveEntries(
+  projectFile: { name: string; text: string },
+  files: readonly { path: string; text: string }[],
+  extra: readonly { path: string; text: string }[] = [],
+): ZipEntry[] {
+  return [
+    { path: projectFile.name, data: projectFile.text },
+    ...extra.map(({ path, text }) => ({ path, data: text })),
+    ...files.map(({ path, text }) => ({ path, data: text })),
+  ];
 }
 
 /** Downloads a project as its .zip, named after the project file: `lab1.zip`. */
-export function downloadProjectArchive(projectFile: { name: string; text: string }, files: readonly { path: string; text: string }[]): void {
-  const zip = createZip(projectArchiveEntries(projectFile, files), new Date());
+export function downloadProjectArchive(
+  projectFile: { name: string; text: string },
+  files: readonly { path: string; text: string }[],
+  extra: readonly { path: string; text: string }[] = [],
+): void {
+  const zip = createZip(projectArchiveEntries(projectFile, files, extra), new Date());
   const name = `${projectFile.name.replace(/\.hdlboard\.json$/i, '')}.zip`;
   downloadBlob(new Blob([zip], { type: 'application/zip' }), name);
 }

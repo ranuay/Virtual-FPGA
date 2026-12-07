@@ -144,6 +144,17 @@ describe('planDiskSave (docs/impl_project_structure.md § 6.5)', () => {
     expect(plan.writes[plan.writes.length - 1]).toEqual({ path: PROJECT_FILE, text: 'current' });
   });
 
+  it('writes the generated .xdc before the project file, over a previous one, without asking (D12)', () => {
+    const generated = [{ path: 'fantasicleds/src/Fantasic.xdc', text: 'set_property …' }];
+    // Last save wrote the same file; it is the app's own output, so no clash, no delete.
+    const plan = planDiskSave(project(), files('a.vhd'), projectFile(), new Set(['fantasicleds/src/fantasic.xdc']), generated);
+    expect(plan.writes.map((w) => w.path)).toEqual(['fantasicleds/src/a.vhd', 'fantasicleds/src/Fantasic.xdc', PROJECT_FILE]);
+    expect(plan.clashes).toEqual([]);
+    expect(plan.deletes).toEqual([]);
+    // Not a project file: it must not enter onDisk, or the project would claim a file it does not list.
+    expect(plan.onDisk).toEqual({ 'a.vhd': 'fantasicleds/src/a.vhd' });
+  });
+
   it('plans 500 files in one pass', () => {
     const names = Array.from({ length: 500 }, (_, i) => `f${i}.vhd`);
     const p = project({ onDisk: Object.fromEntries(names.map((n) => [n, n])), onDiskFileName: PROJECT_FILE });

@@ -1,224 +1,193 @@
-# HDLBoard — free online VHDL & Verilog simulator with an interactive FPGA board
+# Virtual FPGA Lab — VHDL on a virtual Nexys A7
 
-[![Try Online](https://img.shields.io/badge/Try%20Online-brightgreen)](https://hdlboard.onrender.com/)
-[![GitHub Release](https://badgen.net/github/release/ranuay/Virtual-FPGA)](https://github.com/ranuay/Virtual-FPGA/releases/latest)
 [![License: GPL-2.0](https://img.shields.io/badge/License-GPL--2.0-blue.svg)](LICENSE)
 
-**Write VHDL or Verilog. Watch it light up.**
+**VHDL on a virtual Nexys A7, from RTL to a programmed board.**
 
-A free online simulator with a virtual FPGA board. Flip the switches while your design runs, and watch the LEDs respond.
+The ACSL Virtual FPGA Lab is the laboratory's own copy of [HDLBoard](https://github.com/rlangoy/HDLBoard),
+narrowed to one course and one board: the material is VHDL, the board is the Nexys A7, and the
+workbench walks the seven steps of Vivado's Flow Navigator before it lets a design run.
 
-**[Try it online](https://hdlboard.onrender.com/)** or simply **[Download the Windows/Linux App](https://github.com/ranuay/Virtual-FPGA/releases)**
+**[Open the lab](https://fpga.zyanu.my.id/)** · course material, handouts and the Bab 1–7 modules:
+[fpga.acsl.my.id](https://fpga.acsl.my.id/)
 
-[![Animated preview of the HDLBoard demonstration](assets/demo.gif)](https://github.com/ranuay/Virtual-FPGA/raw/refs/heads/main/assets/demo.mp4)
+No board, no cable, no vendor toolchain. The design is compiled and simulated by
+[GHDL](https://github.com/ghdl/ghdl) on the server, and the switches, buttons, LEDs and
+seven-segment display of the Nexys A7 on screen follow that simulation — never a click in the app.
 
-## Get started
+## What it is
 
-### Try it in one minute
+- **VHDL, simulated for real.** GHDL analyses, elaborates and runs the design; the console shows the
+  tool's own messages. (The simulator also runs Verilog through Icarus Verilog, so an older project
+  with `.v` files still opens and runs.)
+- **The Nexys A7 on screen.** 16 switches, 16 LEDs, 5 buttons plus `CPU_RESETN` (active-low), 8
+  multiplexed digits and the 100 MHz clock, drawn as the board rather than a row of boxes
+  (`src/boards/builtinBoards.json`).
+- **Vivado's flow, a step at a time.** The Flow Navigator runs Synthesis → I/O Planning →
+  Implementation → Bitstream → Hardware Manager → Auto Connect → Program Device, with each step's
+  prerequisite enforced on the backend. See the table below for which steps are real and which are
+  the teaching model.
+- **The course that goes with it.** Bab 1–7 of the ACSL module, from the first entity to a
+  hierarchical ALU of eight files joined by `component` / `port map`, shipped as read-only examples
+  that open into your own project.
 
-1. Open the [online simulator](https://hdlboard.onrender.com/) or start the Windows app.
-2. The starter design already connects the switches to the LEDs:
+## Run a design in five minutes
+
+1. Open <https://fpga.zyanu.my.id/> and press **Open the workbench**.
+2. A new project starts with the board's own top level. Its architecture is one assignment:
 
    ```vhdl
-   LEDR <= SW;
+       -- The LEDs follow the switches.
+       LED <= SW;
    ```
 
-3. Press **Start**, then flip a few switches on the board. The matching LEDs light up.
-4. Edit the line, for example to `LEDR <= not SW;` or `LEDR(0) <= SW(0) and SW(1);`, and start again.
+   plus the display digits held off, so a first design starts from a board that is quiet.
+3. In the Flow Navigator, run **Run Synthesis**. GHDL elaborates the design, and I/O Planning then
+   offers the ports it found.
+4. Bind each port to the board port it drives in **I/O Planning**, then run **Run Implementation**,
+   **Generate Bitstream**, **Open Hardware Manager** and **Open Target, Auto Connect**.
+5. **Program Device** runs the elaborated design onto the board; after that the **Start** button and
+   each pane's play button are enabled. Flip switches and press buttons — the LEDs and digits react
+   while the simulation runs.
+6. Change the line, for example to `LED <= not SW;` or `LED(0) <= SW(0) and SW(1);`, and run the
+   flow again. The board shows *stale* until the design is programmed once more.
 
-For something with buttons and displays, open the **[4-bit adder and hex counter example](https://hdlboard.onrender.com/?project=projects/adder-and-counter/adder-and-counter.hdlboard.json)**. In it, KEY0 counts up, KEY1 resets, and the count is shown on the LEDs and in hex on the 7-segment displays. A self-checking testbench for the adder is included.
+The examples pane has the rest: Blink LED, Key Counter to LED, Key Counter to 7-Segment, Up/Down
+Counter to 7-Segment, BCD to 7-Segment Decoder, Key to UART Tx with its testbench, the AND gate with
+a testbench and a truth-table testbench, and the Bab 7 ALU as one project of eight files. Opening a
+card copies it into your Files; the catalogue itself is never edited.
 
-Every board port is optional, so a first lab can declare only `SW` and `LEDR`.
+## The Flow Navigator
 
-### Ways to run it
+`server/src/engines/designFlow.ts` holds the state machine, `src/components/workbench/designFlow.ts`
+its mirror in the browser. A step whose result only shows progress, a log and an explanation carries
+a **Simulated** badge instead of a real tool run — it must never look like one.
+
+| # | Step | What happens | Real or model |
+|---|---|---|---|
+| 1 | Run Synthesis | GHDL analyses and elaborates the design; the port list and the RTL schematic come from this | real |
+| 2 | I/O Planning | each design port is bound to the board port it drives (`SW0`…`LD15`, `CA`…), with that pin's package pin beside it; a Vivado `.xdc` imports and exports | real constraint |
+| 3 | Run Implementation | placed and routed, with a log | educational |
+| 4 | Generate Bitstream | the pin assignment is checked for completeness, then the configuration file appears | educational |
+| 5 | Open Hardware Manager | the hardware pane | UI |
+| 6 | Open Target, Auto Connect | the board becomes *connected* | board state |
+| 7 | Program Device | the elaborated design is run onto the board | real run |
+
+`RTL ANALYSIS → Open Elaborated Design → Schematic` sits above them, outside the flow proper: it
+draws the elaborated design from GHDL's netlist, one block per source assignment, each block naming
+its `file:line`.
+
+## What else is in the workbench
+
+- **Editor** — VHDL and Verilog syntax colouring, an undeclared name in red while you type, and a
+  Quick Fix for the usual cause (`unsigned` without `use ieee.numeric_std.all;`). Hovering or
+  clicking a signal highlights its declaration and every use.
+- **Testbenches side by side** — a testbench opens next to the design it drives, each pane with its
+  own Play button, and its `report` / `assert` / `$display` output lands in the console live.
+- **Waveforms** — every signal of a testbench run, states shown by name, jump to the first failure,
+  and a print-ready figure (IEEE-style, 9 pt) for a lab report. VHDL is recorded as GHW, Verilog as
+  VCD.
+- **Board I/O** — the board's inputs and outputs grouped as the bench has them, so a reading can be
+  followed port by port beside the board.
+- **Files** — upload, drag and drop, top file chosen from the row's own menu, one file out, or the
+  project as a ZIP with the generated `.xdc` beside the sources.
+- **Projects** — a `.hdlboard.json` file holds name, board and files; open one from disk, a URL, a
+  `?project=` link or a GitHub Gist ([PROJECTS.md](docs/PROJECTS.md), [GITHUB.md](docs/GITHUB.md)).
+  Work is not saved automatically.
+- **Bab 1–7** — the chapters the handout follows:
+
+  | | Chapter |
+  |---|---|
+  | Bab 1 | Basic VHDL |
+  | Bab 2 | Data types and operators |
+  | Bab 3 | RTL analysis and arithmetic |
+  | Bab 4 | UART, sensor and Pmod |
+  | Bab 5 | Seven segment and push button |
+  | Bab 6 | Finite state machine |
+  | Bab 7 | ALU |
+
+## Ways to run it
 
 | Option | Best for | How |
 |---|---|---|
-| **Online** | Trying it out, with nothing to install | [hdlboard.onrender.com](https://hdlboard.onrender.com/) |
-| **Windows app** | Working offline on your own PC. GHDL and Icarus Verilog are included. Every installer since 1.2.4 is built by GitHub Actions from this repository. It is not code-signed, so if SmartScreen warns, choose **More info → Run anyway**. | [Releases page](https://github.com/ranuay/Virtual-FPGA/releases) |
-| **Linux app** | Working offline on Ubuntu 24.04 or Linux Mint 22 (64-bit x86). One AppImage file, GHDL and Icarus Verilog included. See [Installing on Linux](#installing-on-linux). | [Releases page](https://github.com/ranuay/Virtual-FPGA/releases) |
-| **Self-hosted** | A classroom, lab or personal server (Docker on Linux, macOS or Windows/WSL) | [HOSTING.md](docs/HOSTING.md) |
+| **The lab's deployment** | Students and the lab's own PCs, nothing to install | <https://fpga.zyanu.my.id/> |
+| **Self-hosted** | A classroom, a lab server, a personal machine (Docker on Linux, macOS or Windows/WSL) | [HOSTING.md](docs/HOSTING.md) |
+| **This lab's server** | The LXC container and Cloudflare Tunnel behind the deployment above | [deploy-virtual-fpga-lxc-cloudflare.md](docs/deploy-virtual-fpga-lxc-cloudflare.md) |
 | **From source** | Development and contributing | [BUILDING.md](docs/BUILDING.md) |
+| **Desktop builds** | Offline use; the Windows installer and the Linux AppImage still carry the upstream `HDLBoard` name | [winInstaller/README.md](winInstaller/README.md), [linuxAppImage/README.md](linuxAppImage/README.md) |
 
-### Installing on Linux
+Neither simulator is installed by `npm install`: without GHDL and Icarus Verilog on `PATH` the app
+still starts but nothing simulates.
 
-The Linux app is one file, `HDLBoard-<version>-linux-x86_64.AppImage`, on the [Releases page](https://github.com/ranuay/Virtual-FPGA/releases). It needs no installation and no administrator rights.
+## Build, test, contribute
 
-1. Download the `.AppImage` file.
-2. Allow it to run. In the file manager, open *Properties → Permissions* and tick *Allow executing file as program* (the wording differs between desktops). Or, in a terminal: `chmod +x HDLBoard-*.AppImage`.
-3. Double-click it.
+```
+npm run dev                        # browser app (Vite)
+npm start --prefix server          # simulation backend, WebSocket on :9010
 
-**If it does not start**
+npm run typecheck                  # frontend
+npm test                           # frontend tests (vitest over src/)
+npm run lint
+npm run typecheck --prefix server  # backend
+npm test --prefix server           # backend unit tests (tsc -b first)
+npm run build
+```
 
-- Start it from a terminal (`./HDLBoard-*.AppImage`) to see the error message.
-- On a system where AppImages cannot be mounted, extract it and run the extracted copy instead: `./HDLBoard-*.AppImage --appimage-extract`, then `./squashfs-root/AppRun`.
-- The AppImage carries its own FUSE runtime and does not need `libfuse2`. If an AppImage tool tells you to install FUSE anyway, the package on Ubuntu 24.04 and Mint 22 is `libfuse2t64` (`sudo apt install libfuse2t64`, which needs administrator rights). **Do not** install the package named `fuse`: on these releases it conflicts with FUSE 3 and can remove parts of the desktop.
+Integration tests need the simulators and run one file at a time:
+`npm run test:integration --prefix server`.
 
-**Good to know**
+`main` is the trunk and is expected green; work happens on a short-lived `acsl/<topic>` branch and
+goes in through a pull request, where `verify` must pass. [AGENTS.md](AGENTS.md) has the rules —
+branching, worktrees for a second agent, what a change has to have run before it is called done.
 
-- **Made for:** Ubuntu 24.04 LTS and Linux Mint 22.x on 64-bit x86. Other distributions and ARM are not supported yet. [linuxAppImage/README.md](linuxAppImage/README.md#tested-on) lists what has been tested.
-- **Offline:** Once downloaded, it needs no network, and nothing else to install. It includes GHDL 6.0.0 and Icarus Verilog 13.0, and never uses a GHDL or Icarus installed on the system.
-- **Check the download:** Put the `.sha256` file from the release beside the AppImage and run `sha256sum -c HDLBoard-*.AppImage.sha256`. It should print `OK`.
-- **Your files:** Settings, saved projects and the log (`logs/backend.log`) are in `~/.config/HDLBoard`.
-- **Updating:** Download the new file and delete the old one. Deleting the AppImage leaves your settings and projects in place.
-- **Sandbox:** On a default Ubuntu 24.04 or Mint 22 desktop the app starts without Chromium's OS sandbox, because Ubuntu blocks what it needs for programs that are not installed as packages. The window still shows only HDLBoard's own page. [linuxAppImage/README.md](linuxAppImage/README.md#the-chromium-sandbox) explains this and has an AppArmor profile for lab administrators.
-- **No menu entry and no automatic updates.** To add HDLBoard to the application menu, use a tool such as Gear Lever or AppImageLauncher.
+A user-visible change gets an entry in [docs/changelog.txt](docs/changelog.txt); the plan it departs
+from lives in `docs/`.
 
-## What is HDLBoard?
+## What it is not
 
-HDLBoard is a free, open-source **online VHDL and Verilog simulator** for learning digital logic and FPGA design. It combines real HDL simulation with interactive virtual FPGA boards: **Terasic DE1-SoC and DE10-Lite**, **Digilent Basys 3 and Nexys A7**, a generic Default board, and configurable custom boards. Write real HDL, then flip the switches and press the buttons *while the simulation runs*, and watch the LEDs and 7-segment displays respond to your design. It runs in your browser with nothing to install, or as a Windows app. You don't need an FPGA board, a cable or a vendor toolchain.
-
-Built for **students and teachers** in first digital-logic and FPGA courses, and for **hobbyists** who want to try HDL before buying hardware. HDLBoard covers the step between "my code compiles" and "my code does what I meant".
-
-- **Make a mistake. See why in a second.** HDLBoard compiles your design in under a second, while Altera Quartus Prime needs more than five. Mistakes are marked right in your code, with a message that says what is wrong and a hint about how to fix it.
-- **Find any signal at a glance.** Rest your mouse on a signal or port, or click it, and it lights up everywhere it appears: where it is declared and every place it is used. No more scrolling up and down to find where `sum` was declared.
-- **Live interaction:** edit → Start → flip a switch → watch the LEDs change, all while the simulation is running.
-- **Real boards, real pin names:** choose **DE1-SoC**, **DE10-Lite**, **Basys 3** or **Nexys A7** in Settings and the virtual board takes that board's parts and the vendor's own pin names — 16 switches and a 4-digit multiplexed display on the Basys 3, a button cross and a reset button on the Nexys A7, decimal points on the DE10-Lite — so your design is a starting point for Quartus or Vivado. Or keep **Default** (`KEY_N`, `HEX0_N`), which shows the active-low ports in their names. Changing the board renames the ports in your files where it can and lists what to change by hand, and you can design your own board, with the course's own parts and names, right in the app ([docs/BOARDS.md](docs/BOARDS.md)).
-- **Real-time pacing:** an LED meant to blink once a second blinks once a second.
-- **Real simulators:** [GHDL](https://github.com/ghdl/ghdl) (VHDL-2008) and [Icarus Verilog](https://github.com/steveicarus/iverilog), not a JavaScript approximation.
-- **Testbenches side by side:** a self-checking testbench opens next to the design it drives, and its reports appear live in the console.
-- **Waveforms ready for a report:** see what every signal did after a testbench run, jump straight to the first error, and save the traces as a print-ready figure for a lab report.
-
-## Where it fits
-
-| | Compile-and-waveform sites (e.g. EDA Playground) | Vendor tools (Quartus, ModelSim/Questa, Vivado) | **HDLBoard** |
-|---|---|---|---|
-| Real HDL simulator | Yes | Yes | **Yes** (GHDL, Icarus Verilog) |
-| Interact with the design while it runs | No (you read waveforms or the console) | Only on a physical board | **Yes**, on a virtual board |
-| Synthesis and bitstream for real hardware | No | Yes | No |
-| Setup | None | Large install, licence for some tools | **None** (browser), or a small Windows installer |
-
-HDLBoard is meant for the first weeks of HDL learning. When a design behaves the way you meant it to, take it to Quartus or Vivado and the real board.
-
-## Built for teaching
-
-HDLBoard was created for **PB1180 Programmerbare logiske kretser**, an introductory FPGA course at the University of South-Eastern Norway (USN). The course is taught in VHDL. Verilog support was added later so that people outside the course could use HDLBoard too.
-
-In the first weeks of an FPGA course, students usually face several obstacles at once: a multi-gigabyte vendor toolchain, a synthesis flow, USB drivers, and a limited number of boards in the lab. HDLBoard puts those aside until later. A student can open a browser at home, write a few lines of VHDL or Verilog, and see right away whether the design behaves the way they meant.
-
-Typical uses:
-
-- **Lab exercises** in VHDL or Verilog, shared as a `?project=` link so everyone starts from the same files.
-- **Homework and self-study**, without needing a board at home.
-- **Classroom demonstrations:** change a line, press Start, and flip a switch while the class watches.
-- **Self-checking testbenches** that students run next to their own design.
-- **Lab reports** with waveform figures that are sized and styled for print.
-
-## Features
-
-### An interactive virtual board
-- Choose the built-in **DE1-SoC**, **DE10-Lite**, **Basys 3**, **Nexys A7** or generic **Default** board in Settings. Each provides its own selection of switches, buttons, LEDs and 7-segment displays.
-- **Design your own board.** Open **Settings › Board › View board settings** to make an editable copy of any board and shape it with the board editor: switches, pushbuttons, LEDs and 7-segment displays (any of them can be left out), their port names and polarities, and the clock frequency. The Board pane previews your changes as you type. Built-in boards stay read-only. Boards can also be added in a JSON file; see [BOARDS.md](docs/BOARDS.md).
-- Inputs go to the simulation while it runs, and the design's outputs drive the board.
-- **Real-time pacing:** simulated time follows the clock on your wall, so an LED meant to blink once a second blinks once a second.
-
-### Real simulation, readable errors
-- **VHDL** runs on GHDL (VHDL-2008). **Verilog** runs on Icarus Verilog.
-- The simulator's own messages, including testbench `report`/`assert` and `$display` output, appear live in the console.
-- Compiles in under a second. Errors are marked where they occur in your code, with a message that explains the likely cause and suggests a fix.
-
-### Testbenches side by side
-
-![A VHDL testbench in the left pane and the design it drives in the right pane, with the testbench's truth-table report in the console below.](docs/images/testbench.png)
-
-When you open a testbench, the editor splits: the testbench is on the left and the design it drives is on the right. Each pane has its own Play button.
-
-### Waveforms of testbench runs
-**Waveform** beside Clear shows what every signal did, in place of the code. If the testbench on screen has not been run yet, the button runs it first and opens the waveform when it is ready.
-
-- **Testbench and RTL, side by side in colour.** The testbench's own signals are laid out already, with the value of each at the cursor beside its name. Tick a signal in the RTL section to add your design's internal signals.
-- **Readable values.** State machines show their states by name (`idle`, `start_bit`, `data_bits`), an uninitialised `U` stands out in red, and hovering a value explains it.
-- **Start where it went wrong.** A failing check opens the waveform zoomed in at the first error. A click on a time in the console jumps there, and Go to declaration takes you from a signal back to its line of code.
-- **Move around quickly.** Drag across the traces to zoom in, unfold a vector into its bits, step from change to change with ← and →, or type a time (`24.5`, `3 us`) into the cursor field to jump there.
-- **Put it in your lab report.** Copy waveform puts the view on the clipboard as it looks on screen. **Figure for a report** turns the traces into a print-ready figure sized for one or two columns (IEEE style, 9 pt text), in black and white or colour, with or without the cursor. Pan and zoom in the figure itself, then copy it or save it as SVG or a 600 dpi PNG.
-- **Use other tools too.** VHDL is recorded as GHW, Verilog as VCD; Download waveform saves the file for GTKWave or Surfer.
-
-### A small, focused editor
-- Rest the mouse on a signal or port, or click it, to highlight its declaration and every use.
-- Syntax highlighting for VHDL and Verilog, one file list with upload and drag-and-drop, and resizable panes.
-- Download a single file, or the whole project as a ZIP.
-- **Update notice:** when a newer HDLBoard release is out on GitHub, a bell with a red badge appears in the top bar; click it for the release page. **Settings › Updates › Check for updates** turns the check at start-up on or off (on in the Windows app, off in a browser, until you choose), and **About** shows whether you have the latest version.
-
-### Projects and sharing
-- A `.hdlboard.json` project file holds the project's name, board and files, with a description for each file.
-- **Your board travels with the project.** A custom board's settings are saved in the project file itself, so the project can carry a board design that is not part of HDLBoard's built-in boards. Whoever opens the project, from a file, a link or a Gist, gets the board and its layout automatically, with nothing extra to install.
-- Open a project from a file on your computer, a web address, a GitHub Gist or a `?project=` link. You can send that link to a class so everyone starts from the same exercise.
-- **Save to GitHub:** sign in once, and each project is kept in a secret Gist on your own account. You can open, update and delete it from any computer, and HDLBoard checks before overwriting changes made somewhere else.
-
-How to: [PROJECTS.md](docs/PROJECTS.md) · [GITHUB.md](docs/GITHUB.md)
-
-## What HDLBoard is not
-
-HDLBoard is a learning and simulation tool, not a replacement for an FPGA toolchain.
-
-- It does **not** do synthesis, place-and-route, timing analysis or bitstream generation. To run on real hardware, add pin assignments and build with the appropriate vendor toolchain, such as Quartus or Vivado.
-- The virtual boards model selected inputs and outputs, not every peripheral on the physical boards. Built-in profiles cover **DE1-SoC**, **DE10-Lite**, **Basys 3** and **Nexys A7**, as well as a generic Default board.
-- A design that divides the real 50 MHz `CLOCK_50` down to a visible blink needs millions of simulated cycles, which is too slow to watch. For blinking and counting designs, declare the simulator-only `CLOCK_500Hz` port instead, and remove it before you build for the real board. See [Design_Description.md § 10](docs/Design_Description.md#10-known-limitations).
-- Work is not saved automatically. Save the project to a folder, download a ZIP or save to GitHub before you close the page.
-
-## FAQ
-
-### Is there a free online VHDL simulator?
-
-Yes. [HDLBoard](https://hdlboard.onrender.com/) runs VHDL on GHDL (VHDL-2008) and Verilog on Icarus Verilog, right in your browser. It is free and open source (GPL-2.0).
-
-### Can I learn VHDL, Verilog or FPGA design without an FPGA board?
-
-Write your design using the board's port names (`SW`, `KEY_N`, `LEDR`, `HEX0_N` …, or `KEY` and `HEX0` … on the DE1-SoC board) and press Start. The virtual board's switches, buttons, LEDs and 7-segment displays behave like the real ones, so you can test a design by playing with it.
-
-### What is a DE1-SoC?
-
-The DE1-SoC is a Terasic development board with an Intel (Altera) Cyclone V FPGA. Many universities use it for teaching digital logic. HDLBoard models its switches, pushbuttons, LEDs and 7-segment displays.
-
-### Is HDLBoard suitable for a university or college FPGA course?
-
-Yes. That is what it was built for. Send students a `?project=` link so everyone starts from the same exercise. You can also [host your own copy](docs/HOSTING.md) for a lab, or install the Windows app on lab PCs.
-
-### Will my design run on a real FPGA?
-
-HDLBoard does not do synthesis. Because it uses the board's real pin names, though, a working design is a good starting point: add pin assignments and build in Quartus or Vivado, as appropriate for the board.
+- **Not a replacement for Vivado.** There is no synthesis, place-and-route, timing analysis or real
+  bitstream. Steps 3 and 4 are the teaching model, labelled as such, and the board is virtual.
+- **Not every board.** The workbench offers the Nexys A7 only; an old project on another board keeps
+  it and can still be opened. The board's pinout comes from the handouts and has not yet been
+  verified against the hardware in the lab (`T4` in [docs/acsl_tickets.md](docs/acsl_tickets.md)).
+- **Not all of Vivado's menus.** Only the steps the practicum needs; the rest is left out so the
+  workbench stays a workbench.
+- **No serial port.** A UART design is watched through the console and the waveform, not a COM port
+  or a PuTTY window (a serial terminal pane is `T1` in the ticket list).
 
 ## Documentation
 
-- [BOARDS.md](docs/BOARDS.md) — built-in boards and custom board configuration
-- [SETTINGS.md](docs/SETTINGS.md) — start-up defaults for a course or host (`settings.json`)
-- [BUILDING.md](docs/BUILDING.md) — build from source, run the dev server, package the Windows app
-- [HOSTING.md](docs/HOSTING.md) — self-host with Docker on Linux, macOS or Windows (WSL)
-- [PROJECTS.md](docs/PROJECTS.md) — create, open, edit, save and publish projects
-- [GITHUB.md](docs/GITHUB.md) — GitHub sign-in, Gist storage, syncing, and OAuth App settings for hosts
-- [Design_Description.md](docs/Design_Description.md) — how the board components are built, features and known limitations
-- [ghdl_implementation_plan.md](docs/ghdl_implementation_plan.md) — how the GHDL backend works
-- [Verilog_implementation_plan.md](docs/Verilog_implementation_plan.md) — how the Icarus Verilog backend works
-- [Impl_project_file_and_online_storage.md](docs/Impl_project_file_and_online_storage.md) — the `.hdlboard.json` project format
-- [waveform_viewer_spec.md](docs/waveform_viewer_spec.md) — the waveform viewer: requirements, formats and implementation
-- [winInstaller/README.md](winInstaller/README.md) — the Windows desktop build
-- [linuxAppImage/README.md](linuxAppImage/README.md) — the Linux AppImage build
-
-## Support and contributing
-
-- **Found a bug or have an idea?** [Open an issue](https://github.com/ranuay/Virtual-FPGA/issues). Please include the HDL file and the console output if you can.
-- **Want to contribute?** Pull requests are welcome, whether they are fixes, features or example designs for teaching. Start with [BUILDING.md](docs/BUILDING.md).
-- Feedback from students and teachers who use HDLBoard in a course is especially valuable.
+- [PRD.md](PRD.md) — the specification and the phase plan
+- [docs/acsl_tickets.md](docs/acsl_tickets.md) — what is left, and in what order
+- [docs/BUILDING.md](docs/BUILDING.md) — build from source, dev server, packaging
+- [docs/HOSTING.md](docs/HOSTING.md) — self-hosting with Docker
+- [docs/deploy-virtual-fpga-lxc-cloudflare.md](docs/deploy-virtual-fpga-lxc-cloudflare.md) — the lab's own server
+- [docs/BOARDS.md](docs/BOARDS.md) — board definitions and the board editor
+- [docs/SETTINGS.md](docs/SETTINGS.md) — start-up defaults for a course or host
+- [docs/PROJECTS.md](docs/PROJECTS.md), [docs/GITHUB.md](docs/GITHUB.md) — project files, links, Gist storage
+- [docs/Design_Description.md](docs/Design_Description.md) — how the board components are built
+- [docs/waveform_viewer_spec.md](docs/waveform_viewer_spec.md) — the waveform viewer
+- [docs/ghdl_implementation_plan.md](docs/ghdl_implementation_plan.md), [docs/Verilog_implementation_plan.md](docs/Verilog_implementation_plan.md) — the two backends
 
 ## Credits
 
-HDLBoard builds on the work of many open-source projects. Thank you to all of them and their contributors.
+This is a fork of [HDLBoard](https://github.com/rlangoy/HDLBoard) by Rune Langøy (GPL-2.0), the
+simulator and workbench this lab is built on. The fork adds the laboratory's surface: the ACSL
+wordmark and palette, the Nexys A7 Board pane, the Flow Navigator and its step rules, I/O Planning
+and the RTL schematic, the Bab 1–7 examples, and the landing page.
 
 | Component | Used for | License |
 |---|---|---|
 | [GHDL](https://github.com/ghdl/ghdl) | Analyses, elaborates and simulates VHDL | GPL-2.0 |
-| [Icarus Verilog](https://github.com/steveicarus/iverilog) | Compiles and simulates Verilog. The Windows build uses the [MSYS2](https://www.msys2.org/) packages, with GNU Readline, zlib, bzip2, termcap, winpthreads and the GCC runtime. The Linux build is compiled from the upstream source | GPL-2.0-or-later (Readline GPL-3.0-or-later; GCC runtime with the Runtime Library Exception) |
+| [Icarus Verilog](https://github.com/steveicarus/iverilog) | Compiles and simulates Verilog | GPL-2.0-or-later |
 | [React](https://react.dev/) | The user interface | MIT |
 | [ws](https://github.com/websockets/ws) | The WebSocket link between browser and simulator | MIT |
-| [Electron](https://www.electronjs.org/) (with Chromium and Node.js) | The Windows and Linux desktop apps | MIT (Chromium: BSD-style) |
-| [AppImage type2-runtime](https://github.com/AppImage/type2-runtime) | Starts the Linux AppImage | MIT |
-| [electron-builder](https://www.electron.build/) and [NSIS](https://nsis.sourceforge.io/) | The Windows installer | MIT; zlib/libpng-style |
-| [Vite](https://vite.dev/), [TypeScript](https://www.typescriptlang.org/), [esbuild](https://esbuild.github.io/), [Vitest](https://vitest.dev/), [ESLint](https://eslint.org/) | Building and testing | MIT, Apache-2.0 |
+| [Electron](https://www.electronjs.org/), [electron-builder](https://www.electron.build/), [NSIS](https://nsis.sourceforge.io/) | The desktop builds | MIT; zlib/libpng-style |
+| [Vite](https://vite.dev/), [TypeScript](https://www.typescriptlang.org/), [Vitest](https://vitest.dev/), [ESLint](https://eslint.org/) | Building and testing | MIT, Apache-2.0 |
 
-The license texts of the bundled simulators are installed with the Windows app and shown by its installer. In the Linux AppImage they are under `resources/` (`resources/licenses/README.txt` lists them); run `./HDLBoard-*.AppImage --appimage-extract` to read them.
-
-DE1-SoC and DE10-Lite are products of [Terasic Technologies](https://www.terasic.com.tw/). Basys 3 and Nexys A7 are products of [Digilent](https://digilent.com/). HDLBoard is an independent teaching tool and is not affiliated with or endorsed by Terasic or Digilent.
+Nexys A7 is a product of [Digilent](https://digilent.com/). The Virtual FPGA Lab is an independent
+teaching tool and is not affiliated with or endorsed by Digilent or AMD/Xilinx.
 
 ## License
 
-HDLBoard is licensed under the [GNU General Public License v2.0](LICENSE).
+[GNU General Public License v2.0](LICENSE), as the project it comes from.

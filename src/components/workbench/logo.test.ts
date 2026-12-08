@@ -3,31 +3,30 @@
 
 import { describe, expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 /**
- * The logo must stay small enough for Vite to inline it, or the single-file
+ * Both mark files must stay small enough for Vite to inline, or the single-file
  * demo build breaks.
  *
  * `tools/bundle.mjs` (`npm run demo`) inlines the built app into one .html and
  * refuses to write it while the page still references `assets/...`. Vite
  * decides which way an imported image goes by size: under
  * `build.assetsInlineLimit` (4 KB by default) it becomes a data URI; over it,
- * `dist/assets/acsl_logo-<hash>.png` plus a URL, and the bundle check throws.
+ * `dist/assets/<name>-<hash>.png` plus a URL, and the bundle check throws.
  *
- * So replacing the emblem with a better, larger one would break `npm run demo`
+ * So replacing a mark with a sharper, larger one would break `npm run demo`
  * without breaking any other test, and only at bundle time. This pins the
- * constraint where it is enforced, on the file itself: a unit test cannot
+ * constraint where it is enforced, on the files themselves: a unit test cannot
  * assert the data URI, because Vitest resolves an image import to a path
  * rather than running Vite's asset pipeline.
  */
-const LOGO_PATH = fileURLToPath(new URL('../../Images/acsl_logo.png', import.meta.url));
+const MARKS = ['acsl_wordmark.png', 'acsl_logo.png'];
 
 /** Vite's `build.assetsInlineLimit` default, which `vite.config.ts` does not override. */
 const ASSET_INLINE_LIMIT = 4096;
 
-describe('the logo', () => {
-  const bytes = readFileSync(LOGO_PATH);
+describe.each(MARKS)('%s', (mark) => {
+  const bytes = readFileSync(new URL(`../../Images/${mark}`, import.meta.url));
 
   test('is small enough for Vite to inline, so the single-file demo build stays self-contained', () => {
     expect(bytes.length).toBeLessThan(ASSET_INLINE_LIMIT);

@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Rune Langøy
 
-/** The product name, as it appears in the title bar and every dialog (PRD.md's title for the lab). */
-export const APP_NAME = 'ACSL Virtual FPGA Lab';
+/**
+ * The product name, as it appears in the title bar and every dialog. It does
+ * not spell out "ACSL": the header sets the laboratory's wordmark beside it,
+ * so repeating the name there would read twice (`WORDMARK_DATA_URI` in
+ * `logo.tsx`).
+ */
+export const APP_NAME = 'Virtual FPGA Lab';
 
 /** The one-liner that follows the name — title bar, README, installer. */
 export const APP_TAGLINE = 'VHDL on a virtual Nexys A7, from RTL to a programmed board';

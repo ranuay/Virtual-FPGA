@@ -2,7 +2,7 @@
 
 A **GitHub release** is a version of HDLBoard tied to a git tag (e.g. `v1.2.4`).
 It has release notes and downloadable files, and is listed under
-[Releases](https://github.com/rlangoy/HDLBoard/releases).
+[Releases](https://github.com/ranuay/Virtual-FPGA/releases).
 
 The Windows installer (`HDLBoard-Setup-<version>.exe`) is built automatically by
 GitHub Actions ([`.github/workflows/build-windows.yml`](../.github/workflows/build-windows.yml))

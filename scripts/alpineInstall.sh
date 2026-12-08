@@ -6,7 +6,7 @@
 # (GHDL for VHDL, Icarus Verilog for Verilog) supervised by OpenRC, both
 # starting at boot.
 #
-#   wget -O alpineInstall.sh https://raw.githubusercontent.com/rlangoy/HDLBoard/main/scripts/alpineInstall.sh
+#   wget -O alpineInstall.sh https://raw.githubusercontent.com/ranuay/Virtual-FPGA/main/scripts/alpineInstall.sh
 #   sudo sh alpineInstall.sh
 #
 # Safe to re-run: every step checks before it acts, so a second run updates
@@ -30,7 +30,7 @@ USR="${HDLBOARD_USER:-hdlboard}"
 PAGE_PORT="${HDLBOARD_PAGE_PORT:-80}"
 WS_PORT="${HDL_WS_PORT:-${GHDL_WS_PORT:-9010}}"
 MAX_SESSIONS="${HDL_MAX_SESSIONS:-${GHDL_MAX_SESSIONS:-32}}"
-REPO="${HDLBOARD_REPO:-https://github.com/rlangoy/HDLBoard.git}"
+REPO="${HDLBOARD_REPO:-https://github.com/ranuay/Virtual-FPGA.git}"
 BRANCH="${HDLBOARD_BRANCH:-main}"
 LOG=/var/log/hdlboard.log
 

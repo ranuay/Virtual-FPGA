@@ -9,7 +9,7 @@ A board file can now say how many switches, buttons, LEDs and displays a board h
 scalar ports, a reset button, the clock frequency, and multiplexed seven-segment displays. The Board pane draws the
 active board's parts, and Settings › Board shows links to the board's design resources.
 
-- Issue: [https://github.com/rlangoy/HDLBoard/issues/27](https://github.com/rlangoy/HDLBoard/issues/27)
+- Issue: [https://github.com/ranuay/Virtual-FPGA/issues/27](https://github.com/ranuay/Virtual-FPGA/issues/27)
 - Builds on `docs/board_io_config_spec.md` (board file version 1, implemented in 1.6.0), which listed this work in its § 16.
 - Written against npm package `hdl-board` 1.6.0. **Target release: 1.7.0.**
 - Revised after four reviews; § 16 lists what was changed and what was not taken, with the reason.

@@ -1,6 +1,6 @@
 # Symbol Occurrence Highlighting — Implementation Specification
 
-**Project:** [HDLBoard](https://github.com/rlangoy/HDLBoard) (verified against v1.4.0, `main`, 10 Oct 2026)
+**Project:** [Virtual-FPGA](https://github.com/ranuay/Virtual-FPGA) (verified against v1.4.0, `main`, 10 Oct 2026)
 **Feature:** hovering a signal, variable, port, generic, constant, parameter or I/O declaration in the VHDL/Verilog editor highlights its declaration and every reference in scope.
 **Status:** ready to implement. Every code block below has been applied to a clean HDLBoard checkout and passes `npm run typecheck`, `npm test` (1326 tests, 30 new) and `npm run build`.
 **Save this file in the repository as:** `docs/symbol_occurrence_highlighting.md` (the source comments point there).
@@ -1862,7 +1862,7 @@ Add a construct only together with a test in `symbolIndex.test.ts`.
 
 ## 12. Sources
 
-- HDLBoard repository: https://github.com/rlangoy/HDLBoard (files cited in Section 4)
+- HDLBoard repository: https://github.com/ranuay/Virtual-FPGA (files cited in Section 4)
 - CodeMirror legacy modes (VHDL/Verilog token colouring only): https://www.npmjs.com/package/@codemirror/legacy-modes
 - CodeMirror 6 reference: https://codemirror.net/docs/ref/
 - Monaco Editor: https://microsoft.github.io/monaco-editor/

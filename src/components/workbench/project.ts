@@ -16,7 +16,7 @@ export const APP_TAGLINE = 'VHDL on a virtual Nexys A7, from RTL to a programmed
 export const LAB_URL = 'https://fpga.acsl.my.id/';
 
 /** The project's GitHub repository, `owner/name`: its page and its API address (latestRelease.ts) both follow it. */
-export const REPO_PATH = 'rlangoy/HDLBoard';
+export const REPO_PATH = 'ranuay/Virtual-FPGA';
 
 /** Where the project lives — shown in the dialogs, opened in the user's browser. */
 export const REPO_URL = `https://github.com/${REPO_PATH}`;

@@ -7,7 +7,7 @@ import { loadUpdateCheckChoice, newerReleaseAfter, saveUpdateCheckChoice, status
 
 afterEach(() => vi.unstubAllGlobals());
 
-const RELEASE: Release = { version: '1.6.2', name: 'HDLBoard 1.6.2', url: 'https://github.com/rlangoy/HDLBoard/releases/tag/v1.6.2' };
+const RELEASE: Release = { version: '1.6.2', name: 'HDLBoard 1.6.2', url: 'https://github.com/ranuay/Virtual-FPGA/releases/tag/v1.6.2' };
 
 /** A window with working storage; `desktop` adds the Windows app's bridge. */
 function stubWindow({ desktop }: { desktop: boolean }): void {

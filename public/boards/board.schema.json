@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/rlangoy/HDLBoard/docs/BOARDS.md#board-file",
+  "$id": "https://github.com/ranuay/Virtual-FPGA/docs/BOARDS.md#board-file",
   "title": "HDLBoard board file",
   "description": "Boards for HDLBoard: their port names, how many parts they have, and their polarity. Editor help only: HDLBoard checks the file itself, and its Settings › Board list shows what is wrong. See docs/BOARDS.md.",
   "type": "object",

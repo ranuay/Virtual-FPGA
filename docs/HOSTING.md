@@ -130,8 +130,8 @@ few minutes the first time. The image is verified on x86_64.
 From the root of a checkout:
 
 ```bash
-git clone https://github.com/rlangoy/HDLBoard.git
-cd HDLBoard
+git clone https://github.com/ranuay/Virtual-FPGA.git
+cd Virtual-FPGA
 docker compose up -d --build     # first build: a few minutes (GHDL compiles)
 docker compose ps                # wait for both services to be "healthy"
 ```
@@ -217,7 +217,7 @@ native services rather than in containers.
 in [§ 6](#alpine-linux) and [§ 7](#7-get-it-running) for you:
 
 ```bash
-wget -O alpineInstall.sh https://raw.githubusercontent.com/rlangoy/HDLBoard/main/scripts/alpineInstall.sh
+wget -O alpineInstall.sh https://raw.githubusercontent.com/ranuay/Virtual-FPGA/main/scripts/alpineInstall.sh
 less alpineInstall.sh            # it runs as root, so read it first
 sudo sh alpineInstall.sh         # or: doas sh alpineInstall.sh
 ```
@@ -422,8 +422,8 @@ worth preferring on a machine that gets rebooted.
 ## 7. Get it running
 
 ```bash
-git clone https://github.com/rlangoy/HDLBoard.git
-cd HDLBoard
+git clone https://github.com/ranuay/Virtual-FPGA.git
+cd Virtual-FPGA
 ```
 
 ### 7.1 Quick — the dev server
@@ -748,8 +748,8 @@ Docker ([§ 4](#4-host-with-docker)) or WSL2 ([§ 6](#windows-wsl2)) instead.
 In a Command Prompt or PowerShell window:
 
 ```bat
-git clone https://github.com/rlangoy/HDLBoard.git
-cd HDLBoard
+git clone https://github.com/ranuay/Virtual-FPGA.git
+cd Virtual-FPGA
 scripts\start-windows.cmd
 scripts\test-windows.cmd
 ```

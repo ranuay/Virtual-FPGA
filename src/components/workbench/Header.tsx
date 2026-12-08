@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { HeaderLogo } from './logo';
 import { GearIcon } from './icons';
-import { APP_NAME, APP_TAGLINE } from './project';
+import { APP_NAME } from './project';
 import './Header.css';
 
 export interface HeaderProps {
@@ -29,9 +29,10 @@ export function Header({ onSettings, onHelp, gitHubActions, notifications }: Hea
   return (
     <header className="wb-header">
       <div className="wb-header__brand">
-        <HeaderLogo />
+        <a className="wb-header__brand-link" href="#/" aria-label="Back to the ACSL Virtual FPGA Lab home">
+          <HeaderLogo />
+        </a>
         <span className="wb-header__title">{APP_NAME}</span>
-        <span className="wb-header__tagline">&mdash; {APP_TAGLINE}</span>
       </div>
       <div className="wb-header__actions">
         {gitHubActions}

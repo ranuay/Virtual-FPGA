@@ -26,6 +26,8 @@ import emblemPng from '../../Images/acsl_logo.png';
  */
 export const WORDMARK_DATA_URI = wordmarkPng;
 export const EMBLEM_DATA_URI = emblemPng;
+/** Backward-compatible name for existing consumers that need the emblem. */
+export const LOGO_DATA_URI = EMBLEM_DATA_URI;
 
 /**
  * The header's rendering of the wordmark. It is a raster, so this is the same

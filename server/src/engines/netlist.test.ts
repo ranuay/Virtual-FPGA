@@ -1,159 +1,126 @@
 // SPDX-License-Identifier: GPL-2.0-only
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { parseNetlist } from './netlist.js';
+import { parseNetlist, type SchematicWire } from './netlist.js';
 
-/** GHDL's own netlist for an 8-bit ALU, trimmed to the statements that matter. */
-const ALU = `
-library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-entity alu8 is
-  port (
-    a, b: in std_logic_vector (7 downto 0);
-    op: in std_logic_vector (2 downto 0);
-    y: out std_logic_vector (7 downto 0);
-    zero, carry: out std_logic
-  );
-end entity;
-architecture rtl of alu8 is
-  subtype typ_wrap_a is std_logic_vector (7 downto 0);
-  signal wrap_a: typ_wrap_a;
-  signal wrap_b: typ_wrap_b;
-  signal wrap_op: typ_wrap_op;
-  signal wrap_y: typ_wrap_y;
-  signal wrap_zero: std_logic;
-  signal wrap_carry: std_logic;
-  signal sum : std_logic_vector (8 downto 0);
-  signal n4 : std_logic_vector (8 downto 0);
-  signal n13 : std_logic_vector (7 downto 0);
-  signal n6 : std_logic_vector (8 downto 0);
-  signal n7 : std_logic_vector (8 downto 0);
-  signal n16 : std_logic_vector (7 downto 0);
-  signal n34 : std_logic_vector (7 downto 0);
+/** Trimmed from `ghdl synth --out=vhdl`: a hierarchy, shared terms, a `case`, a register. */
+const NETLIST = `
+entity top is
+  port ( a, b, clk : in std_logic; sel : in std_logic_vector (1 downto 0);
+    y : out std_logic_vector (1 downto 0); q : out std_logic );
+end top;
+entity leaf is
+  port ( a : in std_logic; b : in std_logic; y : out std_logic );
+end entity leaf;
+architecture rtl of leaf is
+  signal n1_o : std_logic;
+  signal n2_o : std_logic;
+  signal n3_o : std_logic;
+  signal n4_o : std_logic;
+  signal n5_o : std_logic;
 begin
-  wrap_a <= typ_wrap_a(a);
-  wrap_b <= typ_wrap_b(b);
-  wrap_op <= typ_wrap_op(op);
-  y <= std_logic_vector(wrap_y);
-  zero <= wrap_zero;
-  carry <= wrap_carry;
-  wrap_y <= n34;
-  -- alu8.vhd:11:10
-  sum <= n7; -- (signal)
-  -- alu8.vhd:13:30
-  n7 <= std_logic_vector (unsigned (n4) + unsigned (n6));
-  -- alu8.vhd:18:55
-  n13 <= std_logic_vector (unsigned (wrap_a) - unsigned (wrap_b));
-  -- alu8.vhd:19:28
-  n16 <= wrap_a and wrap_b;
+  y <= n5_o;
+  n1_o <= not a;
+  n2_o <= n1_o and b;
+  n3_o <= not a;
+  n4_o <= n3_o and b;
+  n5_o <= n2_o or n4_o;
 end rtl;
-`;
-
-/** GHDL's netlist for a clocked counter: the process body is a register. */
-const COUNTER = `
-library ieee;
-use ieee.std_logic_1164.all;
-entity counter_demo is
-  port ( clk : in std_logic; en : in std_logic; cnt : out std_logic_vector(3 downto 0) );
-end entity;
-architecture rtl of counter_demo is
-  signal wrap_clk: std_logic;
-  signal wrap_en: std_logic;
-  signal wrap_cnt: std_logic_vector (3 downto 0);
-  signal c : std_logic_vector (3 downto 0);
-  signal n6 : std_logic_vector (3 downto 0);
-  signal n12 : std_logic_vector (3 downto 0);
+architecture rtl of top is
+  signal u_c_y : std_logic;
+  signal d : std_logic;
+  signal n6_q : std_logic;
+  signal n7_o : std_logic;
+  signal n8_o : std_logic;
+  signal n9_o : std_logic;
+  signal n10_o : std_logic;
+  signal n11_o : std_logic;
+  signal n12_o : std_logic_vector (3 downto 0);
+  signal n13_o : std_logic_vector (1 downto 0);
 begin
-  wrap_clk <= clk;
-  wrap_en <= en;
-  cnt <= std_logic_vector(wrap_cnt);
-  wrap_cnt <= c;
-  -- counter.vhd:18:16
-  n6 <= std_logic_vector (unsigned (c) + unsigned'("0001"));
-  -- counter.vhd:11:10
-  c <= n12; -- (isignal)
-  process (wrap_clk)
+  y <= n13_o;
+  q <= n6_q;
+  d <= u_c_y;
+  u : entity work.leaf port map (
+    a => a,
+    b => b,
+    y => u_c_y);
+  process (clk)
   begin
-    if rising_edge (wrap_clk) then
-      n12 <= n6;
+    if rising_edge (clk) then
+      n6_q <= d;
     end if;
   end process;
+  n7_o <= '1' when sel = "00" else '0';
+  n8_o <= '1' when sel = "01" else '0';
+  n9_o <= '1' when sel = "10" else '0';
+  n10_o <= '1' when sel = "11" else '0';
+  n12_o <= n10_o & n9_o & n8_o & n7_o;
+  with n12_o select n13_o <=
+    "11" when "1000",
+    '0' & a when "0100",
+    '0' & b when "0010",
+    a & b when "0001",
+    "XX" when others;
 end rtl;
 `;
 
+const links = (wire: SchematicWire, to: string): string[] => {
+  const names = new Map(wire.nodes.map((node) => [node.id, node.name]));
+  const target = wire.nodes.find((node) => node.name === to);
+  return wire.edges
+    .filter((edge) => edge.to === target?.id)
+    .map((edge) => `${edge.toPin}<${names.get(edge.from)}.${edge.fromPin}[${edge.width}]`);
+};
+
 describe('parseNetlist', () => {
-  test('reads the design ports, with their directions and widths', () => {
-    const wire = parseNetlist(ALU, 'alu8');
-    const ports = wire.nodes.filter((node) => node.kind === 'port');
-    assert.deepEqual(
-      ports.map((port) => [port.name, port.op, port.width]),
-      [
-        ['a', 'IN', 8],
-        ['b', 'IN', 8],
-        ['op', 'IN', 3],
-        ['y', 'OUT', 8],
-        ['zero', 'OUT', 1],
-        ['carry', 'OUT', 1],
-      ],
-    );
+  const top = parseNetlist(NETLIST, 'top');
+
+  test('keeps the instance, with its implementation inside it', () => {
+    const leaf = top.nodes.find((node) => node.name === 'u');
+    assert.equal(leaf?.kind, 'component');
+    assert.equal(leaf?.child?.top, 'leaf');
+    assert.deepEqual(links(top, 'u'), ['a<a.a[1]', 'b<b.b[1]']);
   });
 
-  // GHDL hands each port to a working copy (`wrap_a`). Those are the port, not a block:
-  // leaving them in draws every port twice and buries the logic in pass-through nodes.
-  test("collapses GHDL's `wrap_` working copies onto the port", () => {
-    const wire = parseNetlist(ALU, 'alu8');
-    assert.equal(
-      wire.nodes.some((node) => node.name.startsWith('wrap_')),
-      false,
-    );
-    assert.ok(wire.edges.every((edge) => !edge.from.startsWith('wrap_') && !edge.to.startsWith('wrap_')));
+  test('shares identical terms and names cells the way Vivado does', () => {
+    const leaf = top.nodes.find((node) => node.name === 'u')?.child;
+    const cells = leaf?.nodes.filter((node) => node.kind === 'cell').map((node) => `${node.name}:${node.op}`);
+    assert.deepEqual(cells?.sort(), ['y0_i:AND', 'y1_i:INV', 'y_i:OR']);
   });
 
-  test('labels a block by the operator its assignment came from', () => {
-    const wire = parseNetlist(ALU, 'alu8');
-    const opOf = (name: string) => wire.nodes.find((node) => node.name === name)?.op;
-    assert.equal(opOf('n7'), 'ADD');
-    assert.equal(opOf('n13'), 'SUB');
-    assert.equal(opOf('n16'), 'AND');
+  test('draws a case statement as one mux, inputs in choice order', () => {
+    assert.equal(top.nodes.filter((node) => node.op === 'MUX').length, 1);
+    assert.equal(top.nodes.some((node) => node.op === 'EQ'), false);
+    assert.deepEqual(links(top, 'y_i'), [
+      'I0<b.b[1]', 'I0<a.a[1]',
+      'I1<b.b[1]', 'I1<0.O[1]',
+      'I2<a.a[1]', 'I2<0.O[1]',
+      'I3<1.O[2]',
+      'S<sel.sel[2]',
+    ]);
   });
 
-  // A clocked assignment is a register in the drawing, not a mux: the student needs to
-  // see the storage boundary the process created.
-  test('draws the statement inside rising_edge as a register', () => {
-    const wire = parseNetlist(COUNTER, 'counter_demo');
-    const register = wire.nodes.find((node) => node.name === 'n12');
-    assert.equal(register?.kind, 'reg');
-    assert.equal(register?.op, 'REG');
+  test('connects names GHDL spells in different cases, and its constants', () => {
+    const wire = parseNetlist(`
+entity Mixed is
+  port ( SW : in std_logic; LED : out std_logic; DP : out std_logic );
+end entity;
+architecture rtl of mixed is
+  signal wrap_SW : std_logic;
+  constant n1_o : std_logic := '1';
+begin
+  wrap_sw <= sw;
+  led <= wrap_SW;
+  dp <= n1_o;
+end rtl;
+`, 'mixed');
+    assert.deepEqual(links(wire, 'LED'), ['LED<SW.SW[1]']);
+    assert.deepEqual(links(wire, 'DP'), ['DP<1.O[1]']);
   });
 
-  // The comment GHDL writes above a statement is the only link back to the student's code.
-  test('keeps the source line GHDL attributes a block to', () => {
-    const wire = parseNetlist(ALU, 'alu8');
-    assert.deepEqual(
-      { file: wire.nodes.find((node) => node.name === 'n13')?.file, line: wire.nodes.find((node) => node.name === 'n13')?.line },
-      { file: 'alu8.vhd', line: 18 },
-    );
-  });
-
-  // GHDL writes `-- (signal)` after a statement; reading the `--` as the start of a
-  // comment that swallows the rest of the line is fine, but letting it end the statement
-  // early loses the assignment entirely.
-  test('reads a statement that carries a trailing comment', () => {
-    const wire = parseNetlist(ALU, 'alu8');
-    assert.ok(wire.edges.some((edge) => edge.from === 'n7' && edge.to === 'sum'));
-  });
-
-  // A signal nothing reads and nothing drives is not part of the picture; a port always is.
-  test('drops signals that take part in no connection', () => {
-    const wire = parseNetlist(`${ALU}\n-- nothing\n`, 'alu8');
-    assert.deepEqual(
-      wire.nodes.filter((node) => node.kind !== 'port' && !wire.edges.some((edge) => edge.from === node.name || edge.to === node.name)),
-      [],
-    );
-  });
-
-  test('names the design it drew', () => {
-    assert.equal(parseNetlist(ALU, 'alu8').top, 'alu8');
+  test('draws a clocked assignment as a register', () => {
+    const register = top.nodes.find((node) => node.op === 'REG');
+    assert.deepEqual(links(top, register?.name ?? ''), ['C<clk.clk[1]', 'D<u.y[1]']);
   });
 });

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Rune Langøy
 /**
  * The Bab 7 ALU as the lab hands it out (`PRD.md` § 7.4, § 7.6, § 9.1; ticket T9): one
- * project of nine files, joined by `component` / `port map` four levels deep —
+ * project joined by `component` / `port map` four levels deep —
  *     halfadder -> fulladder -> adder_3bit -> alu
  *
  * Three things this pins, and each of them broke the run before:
@@ -11,8 +11,11 @@
  *    a parent given before its child fails with `unit "fulladder" not found`. The
  *    project is listed alphabetically, which is *not* dependency order (`adder_3bit`
  *    sorts before `fulladder`), so the order is the run's job, not the student's.
- * 2. `alu_tb.vhd` sits in the project and is not analysed: the board flow builds its own
- *    `hdl_board_tb`, and the student's testbench is for running on its own.
+ * 2. A student's `alu_tb.vhd` in the project is not analysed: the board flow builds its
+ *    own `hdl_board_tb`, and the student's testbench is for running on its own. The
+ *    example card copies the eight design files only, so a project opened from it holds
+ *    no testbench and no second pane; the testbench below stands in for one the student
+ *    wrote or brought along.
  * 3. I/O Planning lists the Top Module's ports only — `halfadder`'s `s` and `cout` are
  *    not ports of the board design and must not appear as rows to pin.
  *
@@ -43,14 +46,53 @@ const STATE_TIMEOUT_MS = 10_000;
  */
 const EXAMPLE_DIR = join(process.cwd(), '..', 'src', 'components', 'workbench', 'boardExamples', 'nexys-a7', 'vhdl');
 
-/** The Bab 7 ALU's own files. The folder also holds other examples, which this design does not use. */
+/** The Bab 7 ALU's design files. The folder also holds other examples, which this design does not use. */
 const isAluFile = (name: string): boolean =>
   !/^(?:Nexys_A7|bcd7Seg|blinkTest|keyCounter7Seg|keyCouter2Led|keyUartTx|upDownCounter7Seg)\./.test(name);
 
+/** A student's testbench for the Top Module, in the handout's port list (`c` is the carry in). */
+const STUDENT_TB: VhdlFileInput = {
+  name: 'alu_tb.vhd',
+  content: `library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+
+entity alu_tb is
+end alu_tb;
+
+architecture sim of alu_tb is
+    component alu is
+        Port ( a      : in  STD_LOGIC_VECTOR (2 downto 0);
+               b      : in  STD_LOGIC_VECTOR (2 downto 0);
+               c      : in  STD_LOGIC;
+               sel    : in  STD_LOGIC_VECTOR (1 downto 0);
+               result : out STD_LOGIC_VECTOR (5 downto 0));
+    end component;
+
+    signal a, b   : STD_LOGIC_VECTOR (2 downto 0) := "000";
+    signal sel    : STD_LOGIC_VECTOR (1 downto 0) := "00";
+    signal c      : STD_LOGIC := '0';
+    signal result : STD_LOGIC_VECTOR (5 downto 0);
+begin
+    DUT: alu port map (a => a, b => b, c => c, sel => sel, result => result);
+
+    stimulus: process
+    begin
+        a <= "101"; b <= "011";
+        sel <= "00"; wait for 10 ns;
+        sel <= "01"; wait for 10 ns;
+        sel <= "10"; wait for 10 ns;
+        sel <= "11"; wait for 10 ns;
+        wait;
+    end process;
+end sim;
+`,
+};
+
 function aluFiles(): VhdlFileInput[] {
-  return readdirSync(EXAMPLE_DIR)
+  const design = readdirSync(EXAMPLE_DIR)
     .filter(isAluFile)
     .map((name) => ({ name, content: readFileSync(join(EXAMPLE_DIR, name), 'utf8') }));
+  return [...design, STUDENT_TB];
 }
 
 /** `a(3) b(3) sel(2) result(6) c(1)`: the Top Module's ports, and nothing below it. */

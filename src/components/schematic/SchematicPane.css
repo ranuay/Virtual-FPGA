@@ -90,90 +90,68 @@
   font-size: 13px;
   color: var(--wb-muted, #64748b);
 }
-.sc-edges path {
+.sc-wire {
   fill: none;
-  stroke: var(--wb-muted, #94a3b8);
+  stroke: var(--wb-success, #15803d);
   stroke-width: 1;
 }
-/* The dot where a fan-out leaves its net's trunk: the one mark that reads as a junction. */
+.sc-wire--bus {
+  stroke-width: 2.5;
+}
+.sc-wire:hover {
+  stroke: var(--wb-accent, #2f6fed);
+  stroke-width: 3;
+}
 .sc-junction {
   fill: var(--wb-success, #15803d);
-  stroke: none;
 }
-.sc-gate-shape {
+.sc-shape,
+.sc-box {
   fill: var(--wb-surface, #ffffff);
-  stroke: var(--wb-border, #94a3b8);
-  /* Two, so a gate reads at a glance and at 100 %: at one the outline vanished
-     into the wires, which are also one. */
-  stroke-width: 2;
+  stroke: var(--wb-text, #0f172a);
+  stroke-width: 1.5;
   stroke-linejoin: round;
 }
-.sc-gate-name {
+.sc-node--component > .sc-box {
+  fill: var(--wb-tool-bg, #eef1f6);
+}
+.sc-node--component > .sc-box--open {
+  fill: transparent;
+}
+.sc-name,
+.sc-op {
+  font-size: 10px;
+  fill: var(--wb-text, #0f172a);
+  text-anchor: middle;
+}
+.sc-name {
+  font-weight: 600;
+}
+.sc-op {
+  fill: var(--wb-muted, #475569);
+}
+.sc-pin {
+  font-size: 8px;
+  fill: var(--wb-muted, #475569);
+}
+.sc-port-name {
   font-size: 11px;
-  font-weight: 600;
   fill: var(--wb-text, #0f172a);
-  text-anchor: middle;
-}
-.sc-gate-op {
-  font-size: 10px;
-  fill: var(--wb-muted, #475569);
-  text-anchor: middle;
-}
-.sc-node rect {
-  fill: var(--wb-surface, #ffffff);
-  stroke: var(--wb-border, #94a3b8);
-  stroke-width: 1;
-}
-.sc-node-name {
-  font-size: 12px;
-  font-weight: 600;
-  fill: var(--wb-text, #0f172a);
-}
-.sc-node-op {
-  font-size: 10px;
-  fill: var(--wb-muted, #475569);
-}
-.sc-node--port rect {
-  stroke: var(--wb-accent, #2f6fed);
-}
-.sc-node--reg rect {
-  stroke: var(--wb-success, #15803d);
 }
 .sc-node--linked {
   cursor: pointer;
 }
-.sc-node--linked:hover rect,
-.sc-node--linked:focus-visible rect,
-.sc-node--linked:hover .sc-gate-shape,
-.sc-node--linked:focus-visible .sc-gate-shape {
-  fill: var(--wb-row-hover, #f1f5f9);
-  stroke-width: 3;
-}
-.sc-node--linked:hover rect,
-.sc-node--linked:focus-visible rect {
-  fill: var(--wb-row-hover, #f1f5f9);
-}
 .sc-node--linked:focus-visible {
-  outline: none;
+  outline: 2px solid var(--wb-accent, #2f6fed);
+}
+.sc-expand-box {
+  fill: var(--wb-accent, #2f6fed);
 }
 .sc-expand {
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 700;
-  fill: var(--wb-accent, #2f6fed);
+  fill: #ffffff;
   text-anchor: middle;
   dominant-baseline: middle;
   pointer-events: none;
-}
-.sc-node--component rect {
-  stroke: var(--wb-accent, #2f6fed);
-  stroke-width: 2;
-}
-.sc-child__background {
-  fill: var(--wb-tool-bg, #eef1f6);
-  stroke: var(--wb-border, #d8dee9);
-}
-.sc-child__title {
-  font-size: 11px;
-  font-weight: 700;
-  fill: var(--wb-text, #0f172a);
 }

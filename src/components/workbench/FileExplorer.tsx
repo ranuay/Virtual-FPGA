@@ -1,11 +1,21 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Rune Langøy
 
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent,
+  type MutableRefObject,
+} from 'react';
 import { cx } from '../board';
 import { confirmDialog } from './desktop';
 import { ACCEPTED_FILES_TEXT, hasTopDot } from './fileKinds';
+import { topChoice } from './topFileChoice';
 import { rowsByFolder, type FileRow } from './fileRows';
+import { FileRowMenu } from './FileRowMenu';
 import { FileRowLabel } from './FileRowLabel';
 import { BookIcon, DeleteIcon, DownloadIcon, EditIcon, FileIcon, FilesIcon, FolderOpenIcon, FolderZipIcon, ProjectIcon, UploadIcon } from './icons';
 import { ScrollArea } from './ScrollArea';
@@ -46,36 +56,41 @@ export interface FileExplorerProps {
 
 interface TopDotButtonProps {
   file: FileRow;
-  /** A simulation is running: no other file can become top until it stops. */
+  /** A simulation is compiling or running: the top file stays put. */
   locked: boolean;
   onSetTop: (id: string) => void;
-}
-
-function topDotTitle(isTop: boolean, locked: boolean): string {
-  if (isTop) return 'Top-File';
-  return locked ? 'Stop the simulation to change the Top-File' : 'Set Top-File';
 }
 
 /**
  * The dot ahead of a design file: blue on the top file, grey on the others —
  * click a grey one to make that file top. Disabled on the top file (a second
- * click there would do nothing) and, while `locked`, on every other one too.
+ * click there would do nothing) and, while a run holds the top, on every other
+ * one too; `topChoice` says which and why. Nothing at all on a `work/` file.
  */
 function TopDotButton({ file, locked, onSetTop }: TopDotButtonProps) {
-  const { isTop } = file;
+  const choice = topChoice(file, locked);
+  if (choice === null) return null;
+  const { checked: isTop, disabled } = choice;
   return (
     <button
       type="button"
-      className={cx('wb-files__top-dot', isTop && 'is-top', locked && !isTop && 'is-locked')}
+      className={cx('wb-files__top-dot', isTop && 'is-top', disabled && !isTop && 'is-locked')}
       aria-pressed={isTop}
       aria-label={isTop ? `${file.name} is the top-level file` : `Set ${file.name} as the top-level file`}
-      title={topDotTitle(isTop, locked)}
-      disabled={isTop || locked}
+      title={choice.title}
+      disabled={disabled}
       onClick={() => onSetTop(file.id)}
     >
       <span className="wb-files__top-dot-glyph" aria-hidden="true" />
     </button>
   );
+}
+
+/** The open row menu: which file's, and where on screen it opened. */
+interface OpenRowMenu {
+  readonly file: FileRow;
+  readonly x: number;
+  readonly y: number;
 }
 
 /**
@@ -115,6 +130,31 @@ export function FileExplorer({
   // as the pointer crosses every row underneath it.
   const [dragDepth, setDragDepth] = useState(0);
   const treeRef = useScrollShownIntoView(rows);
+  const [menu, setMenu] = useState<OpenRowMenu | null>(null);
+  // What opened the menu, to hand focus back to when Escape closes it.
+  const menuTrigger = useRef<HTMLElement | null>(null);
+  useDismissRowMenu(menu, setMenu, menuTrigger);
+
+  /** Opens on a row that has a top; a `work/` testbench keeps the browser's own menu. */
+  const openRowMenu = (f: FileRow, at: { x: number; y: number }, trigger: HTMLElement | null) => {
+    if (topChoice(f, topLocked) === null) return false;
+    menuTrigger.current = trigger;
+    setMenu({ file: f, ...at });
+    return true;
+  };
+
+  const handleRowContextMenu = (e: MouseEvent<HTMLDivElement>, f: FileRow) => {
+    const trigger = e.currentTarget.querySelector<HTMLElement>('.wb-files__file');
+    if (!openRowMenu(f, { x: e.clientX, y: e.clientY }, trigger)) return;
+    e.preventDefault();
+  };
+
+  const handleRowKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>, f: FileRow) => {
+    // The ContextMenu key, and Shift+F10 as Windows does it.
+    if (e.key !== 'ContextMenu' && !(e.key === 'F10' && e.shiftKey)) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    if (openRowMenu(f, { x: box.left, y: box.bottom }, e.currentTarget)) e.preventDefault();
+  };
 
   const handleDragEnter = (e: DragEvent<HTMLElement>) => {
     if (!e.dataTransfer.types.includes('Files')) return;
@@ -155,7 +195,7 @@ export function FileExplorer({
     if (name) onRename(id, name);
   };
 
-  const handleRenameKeyDown = (e: KeyboardEvent<HTMLInputElement>, id: string) => {
+  const handleRenameKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>, id: string) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       commitRename(id);
@@ -170,6 +210,7 @@ export function FileExplorer({
       onDelete(f.id);
     }
   };
+
 
   return (
     <aside
@@ -275,14 +316,11 @@ export function FileExplorer({
                   <ul className="wb-files__list" role="group">
                     {inFolder.map((f) => (
                       <li key={f.id}>
-                        <div className={cx('wb-files__row', f.shown && 'is-shown')}>
-                          {hasTopDot(folder) && (
-                            <TopDotButton
-                              file={f}
-                              locked={topLocked}
-                              onSetTop={onSetTopFile}
-                            />
-                          )}
+                        <div
+                          className={cx('wb-files__row', f.shown && 'is-shown', menu?.file.id === f.id && 'is-menu')}
+                          onContextMenu={(e) => handleRowContextMenu(e, f)}
+                        >
+                          <TopDotButton file={f} locked={topLocked} onSetTop={onSetTopFile} />
                           {renamingId === f.id ? (
                             <span
                               className={cx(
@@ -312,6 +350,7 @@ export function FileExplorer({
                               className={cx('wb-files__file', hasTopDot(folder) && 'wb-files__file--has-top-dot')}
                               onClick={() => onSelect(f.id)}
                               onDoubleClick={() => startRename(f)}
+                              onKeyDown={(e) => handleRowKeyDown(e, f)}
                             >
                               <FileRowLabel row={f} />
                             </button>
@@ -357,6 +396,18 @@ export function FileExplorer({
           })}
         </div>
       </ScrollArea>
+      {menu !== null && (
+        <FileRowMenu
+          file={menu.file}
+          place={{ x: menu.x, y: menu.y }}
+          locked={topLocked}
+          onSetTop={() => {
+            const id = menu.file.id;
+            setMenu(null);
+            onSetTopFile(id);
+          }}
+        />
+      )}
     </aside>
   );
 }
@@ -375,6 +426,44 @@ function useScrollShownIntoView(rows: readonly FileRow[]) {
     treeRef.current?.querySelector('.wb-files__row.is-shown')?.scrollIntoView({ block: 'nearest' });
   }, [shownKey]);
   return treeRef;
+}
+
+/**
+ * Closes the row menu on the first of: a pointerdown outside it (the menu stops
+ * its own), Escape — which hands focus back to the row that opened it — a
+ * scroll, because the row would slide out from under it, a resize, and the
+ * window losing focus.
+ */
+function useDismissRowMenu(
+  menu: OpenRowMenu | null,
+  setMenu: (menu: OpenRowMenu | null) => void,
+  trigger: MutableRefObject<HTMLElement | null>,
+) {
+  useEffect(() => {
+    if (menu === null) return undefined;
+    const close = () => {
+      trigger.current = null;
+      setMenu(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      const back = trigger.current;
+      close();
+      back?.focus();
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    window.addEventListener('blur', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('blur', close);
+    };
+  }, [menu, setMenu, trigger]);
 }
 
 export default FileExplorer;

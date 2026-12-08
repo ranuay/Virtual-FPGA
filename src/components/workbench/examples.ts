@@ -130,9 +130,9 @@ const CATALOGUE: readonly ExampleEntry[] = [
     key: 'bab7_alu',
     title: 'Bab 7 ALU (Hierarchical)',
     description:
-      'The chapter 7 ALU as one project of nine files, verbatim from the handout: half adder, full adder, 3-bit adder, full subtractor, 3-bit subtractor, 3-bit multiplier, 3-bit comparator, and the Top Module that joins them with component / port map. alu.vhd opens as the Top File; alu_tb.vhd runs on its own.',
+      'The chapter 7 ALU as one project of eight files, verbatim from the handout: half adder, full adder, 3-bit adder, full subtractor, 3-bit subtractor, 3-bit multiplier, 3-bit comparator, and the Top Module that joins them with component / port map. alu.vhd opens as the Top File, in one pane.',
     role: 'design',
-    files: ['alu', 'halfadder', 'fulladder', 'adder_3bit', 'fullsubtractor', 'subtractor_3bit', 'multiplier_3bit', 'comparator_3bit', 'alu_tb'],
+    files: ['alu', 'halfadder', 'fulladder', 'adder_3bit', 'fullsubtractor', 'subtractor_3bit', 'multiplier_3bit', 'comparator_3bit'],
   },
 ];
 

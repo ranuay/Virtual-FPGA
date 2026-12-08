@@ -6,7 +6,7 @@ import { BUILT_IN_CATALOG, LAB_BOARD_ID, findBoard } from '../../boards/boardCat
 import { boardTopName, generateBoardTop, starterTopFileName } from '../../boards/boardTop';
 import { WORKBENCH_HREF } from '../../routes';
 import { ExternalLink } from '../workbench/ExternalLink';
-import { LOGO_DATA_URI } from '../workbench/logo';
+import { WORDMARK_DATA_URI } from '../workbench/logo';
 import { FLOW_STEPS, STEP_LABEL, type FlowStep } from '../workbench/designFlow';
 import { APP_NAME, APP_TAGLINE, ISSUES_URL, LAB_URL } from '../workbench/project';
 import { tokenizeVhdlLine, type TokenType } from '../workbench/vhdlHighlight';
@@ -198,7 +198,7 @@ function TopBar() {
     <header className="home__top">
       <div className="home__wrap home__top-inner">
         <a className="home__brand" href="#top">
-          <img className="home__logo" src={LOGO_DATA_URI} alt="" aria-hidden="true" />
+          <img className="home__logo" src={WORDMARK_DATA_URI} alt="" aria-hidden="true" />
           <span className="home__name">{APP_NAME}</span>
         </a>
         <nav className="home__nav" aria-label="Sections">

@@ -87,10 +87,10 @@
 
 .home__logo {
   flex: none;
-  width: 30px;
+  /* The wordmark, at the header's own 30 px (see Header.css). */
   height: 30px;
+  width: auto;
   display: block;
-  object-fit: contain;
 }
 
 .home__name {

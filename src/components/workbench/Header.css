@@ -26,14 +26,24 @@
   min-width: 0;
 }
 
+.wb-header__brand-link {
+  display: inline-flex;
+  flex: none;
+  border-radius: 4px;
+}
+
+.wb-header__brand-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
 .wb-header__logo {
   flex: none;
-  width: 32px;
-  height: 32px;
+  /* The wordmark is 164x60, 2.7:1: 30 px of height gives it 82 px of width,
+     and the asset is 2x that for a high-density screen. */
+  height: 30px;
+  width: auto;
   display: block;
-  /* The ACSL emblem is 537x465, not square: contain keeps its proportions in the
-     square slot rather than stretching it. */
-  object-fit: contain;
 }
 
 .wb-header__title {

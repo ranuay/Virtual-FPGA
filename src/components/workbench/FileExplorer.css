@@ -245,6 +245,12 @@
   background: var(--wb-accent-soft);
 }
 
+/* The row a right-click menu belongs to, so it is clear which file the item will
+   act on (docs/cleanup_file_tabs.md F6). */
+.wb-files__row.is-menu {
+  background: var(--wb-hover);
+}
+
 .wb-files__file {
   display: flex;
   align-items: center;
@@ -325,6 +331,15 @@
 
 .wb-files__top-dot:not(:disabled):hover .wb-files__top-dot-glyph {
   background: var(--wb-text-muted);
+}
+
+/* A design file's right-click menu. Fixed at the pointer, so scrolling the tree
+   under it cannot drag it along, and above the panes and the waveform. */
+.wb-menu.wb-files__menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 190px;
+  font-size: 13px;
 }
 
 .wb-files__file--editing {

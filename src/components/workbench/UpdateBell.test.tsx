@@ -8,7 +8,7 @@ import type { Release } from './latestRelease';
 import { UpdateBell } from './UpdateBell';
 import type { UpdateStatus } from './useUpdateCheck';
 
-const RELEASE: Release = { version: '1.6.3', name: 'HDLBoard 1.6.3', url: 'https://github.com/rlangoy/HDLBoard/releases/tag/v1.6.3' };
+const RELEASE: Release = { version: '1.6.3', name: 'HDLBoard 1.6.3', url: 'https://github.com/ranuay/Virtual-FPGA/releases/tag/v1.6.3' };
 
 /** The visible text, without tags. */
 const textOf = (html: string) => html.replace(/<[^>]+>/g, '');

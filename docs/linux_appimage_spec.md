@@ -133,8 +133,8 @@ Record in `linuxInstaller/README.md` which checks ran, on which distributions, w
 
 ## 7. References
 
-- [HDLBoard Windows desktop build](https://github.com/rlangoy/HDLBoard/blob/main/winInstaller/README.md)
-- [HDLBoard build and test instructions](https://github.com/rlangoy/HDLBoard/blob/main/docs/BUILDING.md)
+- [HDLBoard Windows desktop build](https://github.com/ranuay/Virtual-FPGA/blob/main/winInstaller/README.md)
+- [HDLBoard build and test instructions](https://github.com/ranuay/Virtual-FPGA/blob/main/docs/BUILDING.md)
 - [GHDL releases](https://github.com/ghdl/ghdl/releases) (`ghdl-mcode-6.0.0-ubuntu24.04-x86_64.tar.gz`)
 - [AppImage best practices](https://docs.appimage.org/reference/best-practices.html)
 - [AppImage FUSE troubleshooting](https://docs.appimage.org/user-guide/troubleshooting/fuse.html)

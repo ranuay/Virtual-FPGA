@@ -681,7 +681,7 @@ and link-button styles; each dialog adds its own small stylesheet.
 
 `project.ts` holds the constants the dialogs and a host need to agree on:
 `APP_NAME` (`HDLBoard`), `APP_TAGLINE` (`Write VHDL or Verilog and watch it
-run`), `REPO_URL` (`https://github.com/rlangoy/HDLBoard`), `ISSUES_URL`,
+run`), `REPO_URL` (`https://github.com/ranuay/Virtual-FPGA`), `ISSUES_URL`,
 `GHDL_URL`, and `ABOUT_EVENT` (`'hdl-board:show-about'` — a host that
 dispatches it, such as `winInstaller/electron/main.js`, must use the same
 string). Change the repository address in this one place.

@@ -6,7 +6,7 @@ Paths are relative to the AppImage's resources/ directory. To read them:
 then look in squashfs-root/resources/.
 
   HDLBoard                licenses/HDLBoard-LICENSE.txt
-                          GPL-2.0-only. Source: https://github.com/rlangoy/HDLBoard
+                          GPL-2.0-only. Source: https://github.com/ranuay/Virtual-FPGA
 
   GHDL 6.0.0 (mcode)      ghdl/COPYING
                           GPL-2.0-or-later. Source: https://github.com/ghdl/ghdl/tree/v6.0.0

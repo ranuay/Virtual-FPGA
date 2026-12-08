@@ -7,7 +7,7 @@ import { fetchLatestRelease, LATEST_RELEASE_URL, parseRelease } from './latestRe
 const GITHUB_RELEASE = {
   tag_name: 'v1.6.1',
   name: 'HDLBoard 1.6.1',
-  html_url: 'https://github.com/rlangoy/HDLBoard/releases/tag/v1.6.1',
+  html_url: 'https://github.com/ranuay/Virtual-FPGA/releases/tag/v1.6.1',
 };
 
 function answering(status: number, body: unknown): typeof fetch {
@@ -19,7 +19,7 @@ describe('parseRelease', () => {
     expect(parseRelease(GITHUB_RELEASE)).toEqual({
       version: '1.6.1',
       name: 'HDLBoard 1.6.1',
-      url: 'https://github.com/rlangoy/HDLBoard/releases/tag/v1.6.1',
+      url: 'https://github.com/ranuay/Virtual-FPGA/releases/tag/v1.6.1',
     });
   });
 
@@ -41,7 +41,7 @@ describe('parseRelease', () => {
 });
 
 test('asks the release of the repository the app links to', () => {
-  expect(LATEST_RELEASE_URL).toBe('https://api.github.com/repos/rlangoy/HDLBoard/releases/latest');
+  expect(LATEST_RELEASE_URL).toBe('https://api.github.com/repos/ranuay/Virtual-FPGA/releases/latest');
 });
 
 describe('fetchLatestRelease', () => {

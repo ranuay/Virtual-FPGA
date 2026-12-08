@@ -2,7 +2,7 @@
 
 # ACSL Virtual FPGA Lab
 
-**Project Type:** Web-based FPGA Lab Simulator dengan Vivado-style Design Flow dan Virtual Nexys A7 **Project Status:** Initial Development **Version:** 1.3.0 **Reference Project:** [HDLBoard](https://github.com/rlangoy/HDLBoard) (kandidat fondasi, lihat 2.2) **Documentation Reference:** [fpga.acsl.my.id](http://fpga.acsl.my.id) **Target Hardware:** Digilent Nexys A7 (A7-50T/A7-100T, sesuai lab) **Primary Language:** VHDL **Simulation Engines:** GHDL
+**Project Type:** Web-based FPGA Lab Simulator dengan Vivado-style Design Flow dan Virtual Nexys A7 **Project Status:** Initial Development **Version:** 1.3.0 **Reference Project:** [Virtual-FPGA](https://github.com/ranuay/Virtual-FPGA) (kandidat fondasi, lihat 2.2) **Documentation Reference:** [fpga.acsl.my.id](http://fpga.acsl.my.id) **Target Hardware:** Digilent Nexys A7 (A7-50T/A7-100T, sesuai lab) **Primary Language:** VHDL **Simulation Engines:** GHDL
 
 > **Ruang lingkup yang dikunci (v1.2.0).** Laboratorium ACSL menulis seluruh modul
 > praktikum dalam **VHDL**, dan satu-satunya board yang dipakai adalah **Nexys A7**.
@@ -155,7 +155,7 @@ dukungan Verilog harus menyebut § 1.5 dan alasannya; tanpa itu, review menolakn
 
 ## 2.1 Upstream Repository (Kandidat)
 
-Repository kandidat: [https://github.com/rlangoy/HDLBoard](https://github.com/rlangoy/HDLBoard)
+Repository kandidat: [https://github.com/ranuay/Virtual-FPGA](https://github.com/ranuay/Virtual-FPGA)
 
 HDLBoard adalah **kandidat fondasi**, bukan keputusan final. Keputusan fork atau scratch ditentukan di Phase 0 melalui decision gate (2.2).
 
@@ -1459,7 +1459,7 @@ You are acting as a Senior FPGA Software Engineer, Full-Stack Engineer, and Soft
 
 We are developing ACSL Virtual FPGA Lab, an educational FPGA lab platform. It lets students follow a Vivado-style workflow (synthesis, I/O planning, implementation, bitstream, hardware manager, program device) and run their HDL on a virtual Digilent Nexys A7, because physical boards are limited. The real HDL simulation uses GHDL and Icarus Verilog.
 
-The open-source HDLBoard repository ([https://github.com/rlangoy/HDLBoard](https://github.com/rlangoy/HDLBoard)) is a CANDIDATE foundation. Whether to fork it or build from scratch is decided by an audit-based decision gate, not assumed.
+The open-source HDLBoard repository ([https://github.com/ranuay/Virtual-FPGA](https://github.com/ranuay/Virtual-FPGA)) is a CANDIDATE foundation. Whether to fork it or build from scratch is decided by an audit-based decision gate, not assumed.
 
 The target hardware is Digilent Nexys A7. The official practical modules are documented at [https://fpga.acsl.my.id](https://fpga.acsl.my.id).
 

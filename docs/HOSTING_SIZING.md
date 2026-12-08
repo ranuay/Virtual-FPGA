@@ -7,7 +7,7 @@ those numbers were measured, and how to size a machine that is not listed.
 > **Branches.** The Render.com deployment files — `render.yaml`, the
 > `render` stage of `docker/Dockerfile` and the memory-cap script
 > `docker/simlimit.sh` — live on the
-> [`onrender`](https://github.com/rlangoy/HDLBoard/tree/onrender) branch.
+> [`onrender`](https://github.com/ranuay/Virtual-FPGA/tree/onrender) branch.
 > The sizing advice applies to any host.
 
 - [Quick reference](#quick-reference)

@@ -13,7 +13,7 @@
 | **Changes in 1.7** | Reclassifying a file in the split never leaves two designs or two testbenches side by side: a dialog asks which file to keep (D21a). |
 | **Changes in 1.8** | Code review fixes: Ctrl+F in the Find field keeps the query, and Ctrl+F in other text fields is left alone (D10); Alt+Shift+B not behind a dialog (D21). |
 | **Owner** | Rune Langøy |
-| **Source** | GitHub issue [#11 *Add Text Search (Find / Replace)*](https://github.com/rlangoy/HDLBoard/issues/11) and its mockup |
+| **Source** | GitHub issue [#11 *Add Text Search (Find / Replace)*](https://github.com/ranuay/Virtual-FPGA/issues/11) and its mockup |
 | **Branch** | `imp_search_and_replace` |
 | **Verified against** | `main` @ `dd01ec7` (package.json 1.4.1, not yet released; latest release is v1.4.0) |
 | **Target** | `src/components/workbench/`, React 18.3 + TypeScript 5.6 + Vite 5, plain CSS |

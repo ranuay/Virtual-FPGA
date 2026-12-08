@@ -1,16 +1,16 @@
 # HDLBoard — free online VHDL & Verilog simulator with an interactive FPGA board
 
 [![Try Online](https://img.shields.io/badge/Try%20Online-brightgreen)](https://hdlboard.onrender.com/)
-[![GitHub Release](https://badgen.net/github/release/rlangoy/HDLBoard)](https://github.com/rlangoy/HDLBoard/releases/latest)
+[![GitHub Release](https://badgen.net/github/release/ranuay/Virtual-FPGA)](https://github.com/ranuay/Virtual-FPGA/releases/latest)
 [![License: GPL-2.0](https://img.shields.io/badge/License-GPL--2.0-blue.svg)](LICENSE)
 
 **Write VHDL or Verilog. Watch it light up.**
 
 A free online simulator with a virtual FPGA board. Flip the switches while your design runs, and watch the LEDs respond.
 
-**[Try it online](https://hdlboard.onrender.com/)** or simply **[Download the Windows/Linux App](https://github.com/rlangoy/HDLBoard/releases)** 
+**[Try it online](https://hdlboard.onrender.com/)** or simply **[Download the Windows/Linux App](https://github.com/ranuay/Virtual-FPGA/releases)**
 
-[![Animated preview of the HDLBoard demonstration](assets/demo.gif)](https://github.com/rlangoy/HDLBoard/raw/refs/heads/main/assets/demo.mp4)
+[![Animated preview of the HDLBoard demonstration](assets/demo.gif)](https://github.com/ranuay/Virtual-FPGA/raw/refs/heads/main/assets/demo.mp4)
 
 ## Get started
 
@@ -35,14 +35,14 @@ Every board port is optional, so a first lab can declare only `SW` and `LEDR`.
 | Option | Best for | How |
 |---|---|---|
 | **Online** | Trying it out, with nothing to install | [hdlboard.onrender.com](https://hdlboard.onrender.com/) |
-| **Windows app** | Working offline on your own PC. GHDL and Icarus Verilog are included. Every installer since 1.2.4 is built by GitHub Actions from this repository. It is not code-signed, so if SmartScreen warns, choose **More info → Run anyway**. | [Releases page](https://github.com/rlangoy/HDLBoard/releases) |
-| **Linux app** | Working offline on Ubuntu 24.04 or Linux Mint 22 (64-bit x86). One AppImage file, GHDL and Icarus Verilog included. See [Installing on Linux](#installing-on-linux). | [Releases page](https://github.com/rlangoy/HDLBoard/releases) |
+| **Windows app** | Working offline on your own PC. GHDL and Icarus Verilog are included. Every installer since 1.2.4 is built by GitHub Actions from this repository. It is not code-signed, so if SmartScreen warns, choose **More info → Run anyway**. | [Releases page](https://github.com/ranuay/Virtual-FPGA/releases) |
+| **Linux app** | Working offline on Ubuntu 24.04 or Linux Mint 22 (64-bit x86). One AppImage file, GHDL and Icarus Verilog included. See [Installing on Linux](#installing-on-linux). | [Releases page](https://github.com/ranuay/Virtual-FPGA/releases) |
 | **Self-hosted** | A classroom, lab or personal server (Docker on Linux, macOS or Windows/WSL) | [HOSTING.md](docs/HOSTING.md) |
 | **From source** | Development and contributing | [BUILDING.md](docs/BUILDING.md) |
 
 ### Installing on Linux
 
-The Linux app is one file, `HDLBoard-<version>-linux-x86_64.AppImage`, on the [Releases page](https://github.com/rlangoy/HDLBoard/releases). It needs no installation and no administrator rights.
+The Linux app is one file, `HDLBoard-<version>-linux-x86_64.AppImage`, on the [Releases page](https://github.com/ranuay/Virtual-FPGA/releases). It needs no installation and no administrator rights.
 
 1. Download the `.AppImage` file.
 2. Allow it to run. In the file manager, open *Properties → Permissions* and tick *Allow executing file as program* (the wording differs between desktops). Or, in a terminal: `chmod +x HDLBoard-*.AppImage`.
@@ -196,7 +196,7 @@ HDLBoard does not do synthesis. Because it uses the board's real pin names, thou
 
 ## Support and contributing
 
-- **Found a bug or have an idea?** [Open an issue](https://github.com/rlangoy/HDLBoard/issues). Please include the HDL file and the console output if you can.
+- **Found a bug or have an idea?** [Open an issue](https://github.com/ranuay/Virtual-FPGA/issues). Please include the HDL file and the console output if you can.
 - **Want to contribute?** Pull requests are welcome, whether they are fixes, features or example designs for teaching. Start with [BUILDING.md](docs/BUILDING.md).
 - Feedback from students and teachers who use HDLBoard in a course is especially valuable.
 

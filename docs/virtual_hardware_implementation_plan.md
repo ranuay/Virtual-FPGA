@@ -1,7 +1,7 @@
 # HDLBoard Virtual Bus Implementation Plan
 
 Status: Updated proposal
-Repository: rlangoy/HDLBoard
+Repository: ranuay/Virtual-FPGA
 
 ## 1. Decision summary
 

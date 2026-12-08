@@ -126,6 +126,10 @@ const NEW_CODE = [
   'src/components/home/**/*.tsx',
   'src/routes.ts',
   'src/routes.test.ts',
+  // The Files panel's right-click menu, "Set as Top" (docs/cleanup_file_tabs.md F6).
+  'src/components/workbench/topFileChoice.ts',
+  'src/components/workbench/topFileChoice.test.ts',
+  'src/components/workbench/FileRowMenu.tsx',
 ];
 
 const MAX_FUNCTION_LINES = 40;
